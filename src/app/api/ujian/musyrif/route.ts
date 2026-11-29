@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth'
 import { getHalaqohIdsForMusyrif } from '../../_lib/shared'
 import { bacaUjianAktif, bacaTahunAjaran } from '../../_lib/ujian'
 import { isTanggalValid } from '../../absensi/_lib'
+import { TIPE_LABEL, type TipeInputan } from '@/lib/types'
 import type { Prisma } from '@prisma/client'
 
 /** Include data relasi untuk pemetaan UjianItem (dengan breakdown nilai per TP). */
@@ -71,6 +72,71 @@ export async function GET() {
       }),
     ])
 
+    // ---- Notif: TP dari musyrif lain pada program type yang sama ----
+    // Bila musyrif belum punya TP di tahun ajaran aktif, cari musyrif lain yang
+    // mengampu program dengan tipeInputan yang sama (via halaqoh binaan) dan
+    // sudah mengisi TP — supaya TP yang sama bisa langsung digunakan (disalin).
+    let tpTipeSama: {
+      sumberId: string
+      sumberNama: string
+      tipe: string
+      jumlahTp: number
+      tp: string[]
+    }[] = []
+    if (tahunAjaran && tpRows.length === 0) {
+      const hmSaya = await db.halaqohMusyrif.findMany({
+        where: { musyrifId },
+        select: { halaqoh: { select: { program: { select: { tipeInputan: true } } } } },
+      })
+      const tipeSaya = [...new Set(hmSaya.map((x) => x.halaqoh.program.tipeInputan))]
+      if (tipeSaya.length > 0) {
+        const tpLain = await db.tpUjian.findMany({
+          where: { tahunAjaran, musyrifId: { not: musyrifId } },
+          orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
+          select: { musyrifId: true, teks: true },
+        })
+        if (tpLain.length > 0) {
+          const idLain = [...new Set(tpLain.map((t) => t.musyrifId))]
+          const [musyrifLain, hmLain] = await Promise.all([
+            db.musyrif.findMany({
+              where: { id: { in: idLain } },
+              select: { id: true, namaLengkap: true },
+            }),
+            db.halaqohMusyrif.findMany({
+              where: { musyrifId: { in: idLain } },
+              select: {
+                musyrifId: true,
+                halaqoh: { select: { program: { select: { tipeInputan: true } } } },
+              },
+            }),
+          ])
+          const namaMap = new Map(musyrifLain.map((m) => [m.id, m.namaLengkap]))
+          const tipeMap = new Map<string, Set<string>>()
+          for (const x of hmLain) {
+            const set = tipeMap.get(x.musyrifId) ?? new Set<string>()
+            set.add(x.halaqoh.program.tipeInputan)
+            tipeMap.set(x.musyrifId, set)
+          }
+          tpTipeSama = idLain
+            .map((id) => {
+              const irisan = [...(tipeMap.get(id) ?? [])].filter((t) => tipeSaya.includes(t))
+              if (irisan.length === 0) return null
+              const tpList = tpLain.filter((t) => t.musyrifId === id)
+              return {
+                sumberId: id,
+                sumberNama: namaMap.get(id) ?? 'Musyrif',
+                tipe: irisan.map((t) => TIPE_LABEL[t as TipeInputan] ?? t).join(', '),
+                jumlahTp: tpList.length,
+                tp: tpList.map((t) => t.teks),
+              }
+            })
+            .filter((x): x is NonNullable<typeof x> => x !== null)
+            .sort((a, b) => b.jumlahTp - a.jumlahTp)
+            .slice(0, 3)
+        }
+      }
+    }
+
     return NextResponse.json({
       aktif,
       tahunAjaran,
@@ -82,6 +148,7 @@ export async function GET() {
         halaqohNama: s.halaqoh?.nama ?? '',
       })),
       tp: tpRows.map((t) => ({ id: t.id, teks: t.teks, dipakai: t._count.nilaiTp > 0 })),
+      tpTipeSama,
     })
   } catch (e) {
     console.error('[ujian/musyrif GET]', e)

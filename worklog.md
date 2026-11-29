@@ -666,3 +666,31 @@ Agent: Z.ai (main)
 - Catatan: data TP & ujian lama (2 TP nadhom + ujian Andhap 83) sudah hilang
   SEBELUM deploy ini — konsisten dengan aksi hapus tahun ajaran (fitur cascade
   Task 52); bukan bug dari perubahan Task 53/54.
+
+Task ID: 55 — notif "gunakan TP yang sama" antar musyrif program type sama
+Agent: Z.ai (main)
+- Permintaan: bila musyrif lain pada Daftar Program dengan Type yang sama sudah
+  menginput TP, dashboard musyrif lain (yang belum punya TP) muncul notif untuk
+  bisa menggunakan TP yang sama.
+- Logika type program: musyrif → HalaqohMusyrif → Halaqoh.programId →
+  Program.tipeInputan (Type A/B/C/D). Irisan type = cocok.
+- Backend baru:
+  • GET /api/ujian/musyrif kini mengirim tpTipeSama (maks 3 kandidat, urut
+    jumlah TP terbanyak) bila musyrif BELUM punya TP di TA aktif.
+  • POST /api/ujian/tp/salin {dariMusyrifId} — salin TP sumber (urutan tetap);
+    validasi server: TA aktif ada, sumber ada, irisan type program, musyrif
+    belum punya TP (409 bila sudah), sumber ≤ 30.
+- UI: kotak notif amber di card TP (ikon lonceng) — nama sumber, type program,
+  jumlah TP, daftar teks TP (5 pertama), tombol "Gunakan TP ini" → salin +
+  toast + form ujian langsung terbuka (bila ≥ 2 TP). Notif hilang setelah
+  salin / musyrif punya TP.
+- E2E lokal: musyrif dummy "Ustadzah Fatimah Uji" (Type A, 2 TP) → login
+  amanda (Type A, 0 TP) → notif tampil → salin → 2/2 TP, form terbuka ✓.
+- Deploy produksi c3h5uz8nf sukses; verifikasi PRODUKS sama seperti lokal ✓
+  (notif-tp-prod.png, tp-tersalin-prod.png). Data demo dibersihkan rapi:
+  TP salinan dihapus via UI, musyrif dummy dihapus (cascade) — DB akhir
+  TpUjian 0, Ujian 0, musyrif dummy 0.
+- Catatan teknis lokal: Prisma meresolve DATABASE_URL "file:prisma/dev-uji.db"
+  relatif terhadap folder schema → file efektif prisma/prisma/dev-uji.db;
+  data uji lama pada file itu punya NilaiTp orphan yang membuat GET error
+  ("field tp got null") — dibersihkan (Ujian & NilaiTp di-reset, data uji).

@@ -379,6 +379,17 @@ export interface UjianSiswaOpsi {
   halaqohNama: string
 }
 
+/** Musyrif lain yang mengampu program dengan tipeInputan sama dan sudah punya TP. */
+export interface TpTipeSama {
+  sumberId: string
+  sumberNama: string
+  /** Label type program yang sama (mis. "Type C — Tahfidz Juz 30"). */
+  tipe: string
+  jumlahTp: number
+  /** Teks TP sumber, urut seperti milik sumber. */
+  tp: string[]
+}
+
 /** Respons GET /api/ujian/musyrif. */
 export interface UjianMusyrifData {
   aktif: boolean
@@ -389,6 +400,8 @@ export interface UjianMusyrifData {
   siswa: UjianSiswaOpsi[]
   /** Daftar TP milik musyrif (urut dibuat) — minimal 2 sebelum bisa input ujian siswa. */
   tp: UjianTpItem[]
+  /** Notif: TP musyrif lain pada program type yang sama (kosong bila tidak ada). */
+  tpTipeSama: TpTipeSama[]
 }
 
 /** Rekap hasil ujian satu siswa untuk menu "Hasil Ujian" musyrif. */

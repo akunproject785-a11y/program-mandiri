@@ -12,11 +12,13 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  BellRing,
   BookOpenCheck,
   CalendarRange,
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   FileCheck,
   ListChecks,
   Lock,
@@ -29,7 +31,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, hariFromTanggal } from '@/lib/format'
-import type { UjianItem, UjianMusyrifData, UjianSiswaOpsi } from '@/lib/types'
+import type { TpTipeSama, UjianItem, UjianMusyrifData, UjianSiswaOpsi } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -79,6 +81,8 @@ export default function UjianMusyrifSection() {
   const [editTpId, setEditTpId] = useState<string | null>(null)
   const [editTpTeks, setEditTpTeks] = useState('')
   const [editTpLoading, setEditTpLoading] = useState(false)
+  // Menyalin TP dari musyrif lain (id sumber yang sedang diproses).
+  const [salinLoading, setSalinLoading] = useState<string | null>(null)
 
   // ---- Tahap 2: ujian siswa (muncul bila tp.length >= 2) ----
   const [siswaId, setSiswaId] = useState('')
@@ -181,6 +185,28 @@ export default function UjianMusyrifSection() {
       toast.error((err as Error).message)
     } finally {
       setEditTpLoading(false)
+    }
+  }
+
+  /** Gunakan TP milik musyrif lain (program type sama) — salin ke akun ini. */
+  const gunakanTpSama = async (k: TpTipeSama) => {
+    setSalinLoading(k.sumberId)
+    try {
+      const { tp } = await api<{ tp: UjianMusyrifData['tp'] }>('/api/ujian/tp/salin', {
+        method: 'POST',
+        body: { dariMusyrifId: k.sumberId },
+      })
+      setData((prev) => (prev ? { ...prev, tp, tpTipeSama: [] } : prev))
+      toast.success(`${tp.length} TP dari ${k.sumberNama} digunakan`, {
+        description:
+          tp.length >= 2
+            ? 'Form input ujian siswa kini terbuka.'
+            : 'Tambah minimal 2 TP agar form ujian siswa terbuka.',
+      })
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setSalinLoading(null)
     }
   }
 
@@ -317,6 +343,42 @@ export default function UjianMusyrifSection() {
             Wajib menyimpan minimal 2 TP sebelum dapat menginput ujian per siswa. Nilai ujian
             dihitung berdasarkan TP-TP ini.
           </p>
+
+          {/* Notif: musyrif lain pada program type yang sama sudah mengisi TP */}
+          {tpTersimpan.length === 0 && (data?.tpTipeSama?.length ?? 0) > 0 ? (
+            <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+              {data!.tpTipeSama.map((k) => (
+                <div key={k.sumberId} className="space-y-2">
+                  <p className="flex items-start gap-1.5 text-xs font-medium text-amber-900 dark:text-amber-300">
+                    <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      <b>{k.sumberNama}</b> sudah menginput {k.jumlahTp} TP untuk {k.tipe} — Anda
+                      dapat menggunakan TP yang sama:
+                    </span>
+                  </p>
+                  <ol className="list-inside list-decimal text-xs text-muted-foreground">
+                    {k.tp.slice(0, 5).map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                    {k.tp.length > 5 ? <li>…dan {k.tp.length - 5} lainnya</li> : null}
+                  </ol>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={salinLoading !== null}
+                    onClick={() => gunakanTpSama(k)}
+                  >
+                    {salinLoading === k.sumberId ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    Gunakan TP ini
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
 
           {tpTersimpan.length > 0 ? (
             <ol className="space-y-1.5">
