@@ -612,3 +612,21 @@ Agent: Z.ai (main)
 - Catatan operasional: `vercel deploy` TANPA --project jatuh ke project
   "my-project" lama (lihat .vercel/project.json) — selalu pakai
   --project=program-mandiri.
+
+Task ID: 53 (lanjutan — preview website + fix bug pratinjau cetak)
+Agent: Z.ai (main)
+- Permintaan pengguna: "tampilkan preview website ini".
+- FIX BUG ditemukan saat menyiapkan preview: pratinjau cetak sertifikat/raport
+  tampil KOSONG (iframe putih) — akar masalah: tag </style> hilang pada HTML
+  generator, sehingga CSS menelan seluruh konten <body>. Diperbaiki juga
+  loading dokumen ke Blob URL (srcdoc beberapa browser tak diparse) dan
+  duplikat kata "Halaqoh" pada sertifikat. Commit d1f4ef0, push sukses.
+- Produksi ternyata sudah DIPAKAI pengguna nyata: TP 2/2 terpakai + 1 ujian
+  tercatat (Andhap Wahyu Azzam, nilai 83) — menu Hasil Ujian menampilkan
+  rekap dengan tombol Sertifikat & Raport pada data nyata.
+- Deploy ulang fix ke produksi TERHALANG: token vercel (sama yang kemarin
+  sukses) kembali diminta re-authenticate SAML scope ("Not authorized") —
+  pola Task 48. Fix sudah aman di GitHub; deploy menyusul dengan token baru.
+- Preview dibuat: download/tampilan-website/preview-website.html (galeri
+  responsif) + 7 screenshot (landing, dashboard, menu Ujian, Hasil Ujian
+  data nyata, ranking demo, pratinjau sertifikat & raport).
