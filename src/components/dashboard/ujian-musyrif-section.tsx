@@ -194,6 +194,9 @@ export default function UjianMusyrifSection() {
           prev ? { ...prev, items: prev.items.filter((i) => i.id !== hapusTarget.data.id) } : prev
         )
         toast.success('Record ujian dihapus')
+        // TP yang tadinya terpakai pada ujian ini ikut bebas — muat ulang seluruh
+        // data agar badge "terpakai" dan tombol hapus TP akurat.
+        muat()
       } else {
         await api(`/api/ujian/tp/${hapusTarget.id}`, { method: 'DELETE' })
         setData((prev) =>
