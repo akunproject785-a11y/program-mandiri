@@ -8,7 +8,7 @@
  *  - semua baris → tombol "Cetak Raport" (A4 portrait, rincian per ujian & TP).
  * Cetak memakai Dialog preview (iframe) lalu window.print() — tanpa file server.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Award, Printer, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
@@ -116,13 +116,14 @@ function htmlSertifikat(o: {
   .ttd div { width: 40%; }
   .garis { margin-top: 46px; border-top: 1px solid #333; padding-top: 4px; font-weight: bold; }
 `)}
+</style>
 </head><body><div class="bingkai"><div class="dalam">
   <p class="kop">PROGRAM QUR'AN MANDIRI</p>
   <h1>SERTIFIKAT</h1>
   <h2>Penghargaan Hafalan Al-Qur'an</h2>
   <p class="diberikan">Diberikan kepada</p>
   <p class="nama">${esc(o.nama)}</p>
-  <p class="halaqoh">Halaqoh ${esc(o.halaqoh)}</p>
+  <p class="halaqoh">${esc(o.halaqoh)}</p>
   <p class="isi">
     atas prestasi hafalan Al-Qur'an dengan <span class="nilai">Peringkat ${o.rank}</span><br/>
     dan rata-rata nilai ujian <span class="nilai">${o.rata}</span>
@@ -174,6 +175,7 @@ function htmlRaport(o: {
   .ttd { display: flex; justify-content: flex-end; margin-top: 26px; font-size: 13px; }
   .garis { margin-top: 40px; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; }
 `)}
+</style>
 </head><body>
   <div class="kop">
     <h1>RAPORT UJIAN HAFALAN AL-QUR'AN</h1>
@@ -209,6 +211,15 @@ export default function HasilUjianSection() {
   const [loading, setLoading] = useState(true)
   const [cetak, setCetak] = useState<CetakState>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  // Dokumen cetak dimuat lewat Blob URL (bukan atribut srcdoc — beberapa
+  // browser tidak mem-parse srcdoc yang di-set React, sehingga pratinjau
+  // tampil kosong).
+  const urlCetak = useMemo(
+    () => (cetak ? URL.createObjectURL(new Blob([cetak.html], { type: 'text/html' })) : ''),
+    [cetak],
+  )
+  useEffect(() => () => { if (urlCetak) URL.revokeObjectURL(urlCetak) }, [urlCetak])
 
   const muat = useCallback(() => {
     setLoading(true)
@@ -382,7 +393,7 @@ export default function HasilUjianSection() {
           <iframe
             ref={iframeRef}
             title="Pratinjau cetak"
-            srcDoc={cetak?.html ?? ''}
+            src={urlCetak}
             className="min-h-0 w-full flex-1 rounded-md border bg-white"
           />
           <div className="flex justify-end gap-2">
