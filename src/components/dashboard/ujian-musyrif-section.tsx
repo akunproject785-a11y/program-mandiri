@@ -3,8 +3,8 @@
 /**
  * Section Ujian (musyrif) — wizard dua tahap:
  * 1. Tujuan Pembelajaran (TP): musyrif wajib menyimpan MINIMAL 2 TP sebelum
- *    bisa mencatat ujian siswa. TP tersimpan dapat ditambah; TP yang sudah
- *    dipakai pada nilai ujian tidak dapat dihapus.
+ *    bisa mencatat ujian siswa. TP tersimpan dapat ditambah, DIUBAH (edit
+ *    inline), dan DIHAPUS (hanya bila belum dipakai pada nilai ujian).
  * 2. Catat ujian siswa: muncul setelah syarat TP terpenuhi — pilih siswa +
  *    input NILAI PER TP (berdasarkan TP yang diinput musyrif); nilai ujian
  *    disimpan sebagai rata-rata nilai per TP.
@@ -14,11 +14,13 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BookOpenCheck,
   CalendarRange,
+  Check,
   ChevronDown,
   ChevronRight,
   FileCheck,
   ListChecks,
   Lock,
+  Pencil,
   Plus,
   RotateCcw,
   Trash2,
@@ -73,6 +75,10 @@ export default function UjianMusyrifSection() {
   // ---- Tahap 1: TP ----
   const [tpBaru, setTpBaru] = useState<string[]>([''])
   const [tpLoading, setTpLoading] = useState(false)
+  // Edit inline TP: id TP yang sedang diedit + nilai input + status kirim.
+  const [editTpId, setEditTpId] = useState<string | null>(null)
+  const [editTpTeks, setEditTpTeks] = useState('')
+  const [editTpLoading, setEditTpLoading] = useState(false)
 
   // ---- Tahap 2: ujian siswa (muncul bila tp.length >= 2) ----
   const [siswaId, setSiswaId] = useState('')
@@ -138,6 +144,43 @@ export default function UjianMusyrifSection() {
       toast.error((err as Error).message)
     } finally {
       setTpLoading(false)
+    }
+  }
+
+  /** Buka mode edit inline untuk satu TP. */
+  const mulaiEditTp = (id: string, teks: string) => {
+    setEditTpId(id)
+    setEditTpTeks(teks)
+  }
+
+  const batalEditTp = () => {
+    setEditTpId(null)
+    setEditTpTeks('')
+  }
+
+  /** Simpan hasil edit deskripsi TP via PATCH, lalu perbarui daftar. */
+  const simpanEditTp = async () => {
+    if (!editTpId) return
+    const teks = editTpTeks.trim()
+    if (!teks) {
+      toast.error('Deskripsi TP tidak boleh kosong')
+      return
+    }
+    setEditTpLoading(true)
+    try {
+      const { tp } = await api<{ tp: UjianMusyrifData['tp'][number] }>(`/api/ujian/tp/${editTpId}`, {
+        method: 'PATCH',
+        body: { teks },
+      })
+      setData((prev) =>
+        prev ? { ...prev, tp: prev.tp.map((t) => (t.id === tp.id ? tp : t)) } : prev
+      )
+      toast.success('Deskripsi TP diperbarui')
+      batalEditTp()
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setEditTpLoading(false)
     }
   }
 
@@ -276,22 +319,76 @@ export default function UjianMusyrifSection() {
             <ol className="space-y-1.5">
               {tpTersimpan.map((t, idx) => (
                 <li key={t.id} className="flex items-start justify-between gap-2 rounded-md bg-muted/60 px-3 py-2">
-                  <span className="min-w-0 text-sm">
-                    <span className="mr-2 font-semibold tabular-nums text-muted-foreground">TP{idx + 1}</span>
-                    {t.teks}
-                  </span>
-                  {!t.dipakai ? (
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-                      onClick={() => setHapusTarget({ jenis: 'tp', id: t.id, teks: t.teks })}
-                      aria-label={`Hapus TP ${idx + 1}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                  {editTpId === t.id ? (
+                    // Mode edit inline: input deskripsi + simpan/batal
+                    <div className="flex w-full gap-2">
+                      <Input
+                        value={editTpTeks}
+                        maxLength={200}
+                        onChange={(e) => setEditTpTeks(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') simpanEditTp()
+                          if (e.key === 'Escape') batalEditTp()
+                        }}
+                        aria-label={`Ubah deskripsi TP ${idx + 1}`}
+                        autoFocus
+                      />
+                      <Button
+                        size="icon"
+                        className="h-10 w-10 shrink-0"
+                        disabled={editTpLoading || !editTpTeks.trim()}
+                        onClick={simpanEditTp}
+                        aria-label={`Simpan perubahan TP ${idx + 1}`}
+                      >
+                        {editTpLoading ? (
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-10 w-10 shrink-0"
+                        disabled={editTpLoading}
+                        onClick={batalEditTp}
+                        aria-label={`Batal ubah TP ${idx + 1}`}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
                   ) : (
-                    <span className="shrink-0 self-center text-[10px] text-muted-foreground">terpakai</span>
+                    <>
+                      <span className="min-w-0 text-sm">
+                        <span className="mr-2 font-semibold tabular-nums text-muted-foreground">TP{idx + 1}</span>
+                        {t.teks}
+                        {t.dipakai ? (
+                          <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">terpakai</span>
+                        ) : null}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          onClick={() => mulaiEditTp(t.id, t.teks)}
+                          aria-label={`Ubah TP ${idx + 1}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        {!t.dipakai ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            onClick={() => setHapusTarget({ jenis: 'tp', id: t.id, teks: t.teks })}
+                            aria-label={`Hapus TP ${idx + 1}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : null}
+                      </span>
+                    </>
                   )}
                 </li>
               ))}

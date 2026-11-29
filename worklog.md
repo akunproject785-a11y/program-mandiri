@@ -630,3 +630,18 @@ Agent: Z.ai (main)
 - Preview dibuat: download/tampilan-website/preview-website.html (galeri
   responsif) + 7 screenshot (landing, dashboard, menu Ujian, Hasil Ujian
   data nyata, ranking demo, pratinjau sertifikat & raport).
+
+Task ID: 54 — tombol aksi edit & delete pada TP di dashboard musyrif
+Agent: Z.ai (main)
+- Permintaan: tambah tombol aksi EDIT dan DELETE pada TP yang sudah diinput
+  di card "Tujuan Pembelajaran (TP)" (menu Ujian musyrif).
+- Status awal: tombol delete sudah ada (dengan dialog konfirmasi; TP terpakai
+  dilindungi — tanpa tombol hapus, backend 409); tombol EDIT belum ada.
+- Baru: PATCH /api/ujian/tp/:id (ubah deskripsi TP milik musyrif; TP terpakai
+  boleh diedit karena yang berubah hanya label, breakdown nilai tetap utuh) +
+  UI edit inline per baris: ikon pensil → input + tombol simpan (✓, Enter) /
+  batal (X, Escape). Label "terpakai" kini di dalam baris, tombol pensil selalu
+  tampil, ikon tempat sampah hanya untuk TP belum terpakai.
+- E2E lokal: edit TP1 tersimpan (teks baru tampil), tambah TP3 → kedua tombol
+  tampil → hapus via dialog → TP3 hilang + toast; TP terpakai tanpa tombol
+  hapus ✓. Bukti: download/tampilan-website/tp-aksi-edit-hapus.png
