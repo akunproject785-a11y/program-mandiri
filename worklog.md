@@ -645,3 +645,24 @@ Agent: Z.ai (main)
 - E2E lokal: edit TP1 tersimpan (teks baru tampil), tambah TP3 → kedua tombol
   tampil → hapus via dialog → TP3 hilang + toast; TP terpakai tanpa tombol
   hapus ✓. Bukti: download/tampilan-website/tp-aksi-edit-hapus.png
+
+Task ID: 54 (lanjutan) — deploy fitur TP edit/delete + fix pratinjau ke produksi
+Agent: Z.ai (main)
+- Token Vercel baru dari pengguna → valid (akses team & project program-mandiri ✓).
+- Deploy produksi SUKSES (7qw1s7oxu) → fitur live: tombol edit (pensil) & delete
+  TP di card TP musyrif, fix pratinjau cetak </style>, muat via Blob URL.
+- Verifikasi di produksi (data demo dibuat lalu dibersihkan):
+  • 2 TP dibuat → 2 tombol ✏️ + 2 🗑️ tampil → edit inline TP1 tersimpan ✓
+  • 1 ujian demo (Alfandy, nilai 85, 29 Nov 2026) via API 201 ✓
+  • Hasil Ujian menampilkan rekap; pratinjau RAPORT & SERTIFIKAT TER-RENDER
+    penuh di produksi (fix </style> terbukti) — bukti: raport-prod-fix.png,
+    sertifikat-prod-fix.png
+  • Hapus ujian via UI ✓ → ditemukan bug kecil: badge "terpakai" TP tidak
+    di-refresh setelah hapus ujian sehingga tombol hapus TP tersembunyi.
+    FIX: muat() ulang data setelah hapus record ujian (commit d9d0550, deploy
+    bgo952ij7) — teruji: badge akurat, 2 TP demo terhapus via UI ✓
+- DB produksi akhir: TpUjian 0, Ujian 0, NilaiTp 0 — bersih seperti sebelum
+  verifikasi; TA 2026/2027 tetap aktif, menu Ujian tetap ON.
+- Catatan: data TP & ujian lama (2 TP nadhom + ujian Andhap 83) sudah hilang
+  SEBELUM deploy ini — konsisten dengan aksi hapus tahun ajaran (fitur cascade
+  Task 52); bukan bug dari perubahan Task 53/54.
