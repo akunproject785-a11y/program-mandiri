@@ -725,3 +725,19 @@ Agent: Z.ai (main)
 - Catatan: dialog & API belum teruji di server hidup (login lokal butuh env
   Supabase yang hilang pasca recycle; token Vercel 403 → deploy menunggu
   token baru dari pengguna).
+
+Task ID: 57 — raport cetak rapikan 2 halaman A4
+Agent: Z.ai (main)
+- Permintaan: saat dicetak, raport = 2 halaman (cover + raport), kertas A4.
+- Perubahan lib/raport.ts: @page A4 margin 0 + html/body width 210mm; setiap
+  .page eksak 210×297mm (height tetap + overflow hidden, position relative);
+  cover memakai posisi absolut (watermark top 80mm, identitas bottom 10mm);
+  isi dipadatkan (font tabel 11.5px, padding 5px 7px, catatan min-height 104px,
+  TTD margin 52px) agar muat 1 halaman; page-break-inside avoid utk blok catatan
+  & TTD; tanggal TTD kini format Indonesia ("17 Juni 2026").
+- Verifikasi: ukuran tiap .page di browser = 794×1123px (210×297mm), scrollHeight
+  = clientHeight (tidak meluber); PDF print (playwright, format A4) = Pages 2,
+  Page size 595.92×842.88 pts (A4); visual pdftoppm halaman 1 (cover utuh) &
+  halaman 2 (isi utuh + TTD) — rapi, tanpa halaman ketiga. npm run build ✓.
+- File pratinjau: download/preview-raport-format.html; PDF uji /tmp (bukan
+  deliverable).

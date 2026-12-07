@@ -156,29 +156,33 @@ export function htmlRaportBaru(o: OpsiRaport): string {
 
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Raport ${esc(o.nama)}</title>
 <style>${GAYA(`
-  @page { size: A4 portrait; margin: 12mm; }
-  .kop-raport { margin-bottom: 10px; }
-  .judul-raport { text-align: center; font-weight: bold; font-size: 14px; text-decoration: underline; margin: 8px 0 12px; }
-  .identitas { margin-bottom: 12px; font-size: 12px; }
+  @page { size: A4 portrait; margin: 0; }
+  html, body { width: 210mm; }
+  /* Setiap halaman eksak A4 (210×297mm): cover = halaman 1, isi = halaman 2;
+     tinggi tetap + overflow hidden agar konten tidak meluber ke halaman 3. */
+  .page { width: 210mm; height: 297mm; padding: 12mm 13mm 9mm; page-break-after: always; position: relative; overflow: hidden; background: #fff; }
+  .kop-raport { margin-bottom: 8px; }
+  .judul-raport { text-align: center; font-weight: bold; font-size: 14px; text-decoration: underline; margin: 6px 0 10px; }
+  .identitas { margin-bottom: 10px; font-size: 12px; }
   .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
   .identitas .lbl { width: 105px; }
-  .tabel-utama th { text-align: center; font-size: 12px; padding: 5px 6px; }
-  .tabel-utama td { font-size: 12px; padding: 6px 7px; }
-  .bawah-raport { margin-top: 14px; }
+  .tabel-utama th { text-align: center; font-size: 11.5px; padding: 4px 6px; }
+  .tabel-utama td { font-size: 11.5px; padding: 5px 7px; }
+  .bawah-raport { margin-top: 10px; page-break-inside: avoid; }
   .bawah-raport td { border: none; vertical-align: top; }
   .box-catatan { border: 1.5px solid #333; }
-  .box-catatan .head { text-align: center; font-weight: bold; font-size: 12.5px; border-bottom: 1.5px solid #333; padding: 3px; }
-  .box-catatan .isi { padding: 8px 10px; font-size: 12px; text-align: justify; min-height: 118px; }
-  .ket-nilai { font-size: 12px; }
+  .box-catatan .head { text-align: center; font-weight: bold; font-size: 12px; border-bottom: 1.5px solid #333; padding: 3px; }
+  .box-catatan .isi { padding: 8px 10px; font-size: 11.5px; text-align: justify; min-height: 104px; }
+  .ket-nilai { font-size: 11.5px; }
   .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
-  .ttd { margin-top: 26px; font-size: 12.5px; }
+  .ttd { margin-top: 20px; font-size: 12px; page-break-inside: avoid; }
   .ttd td { border: none; padding: 0 6px; }
-  .ttd .garis { margin: 62px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 190px; text-align: center; }
+  .ttd .garis { margin: 52px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 190px; text-align: center; }
   .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 5px 26px; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
-  .cover-judul { text-align: center; font-weight: bold; font-size: 17px; letter-spacing: .5px; margin-top: 26px; line-height: 1.55; }
-  .cover-watermark { text-align: center; margin-top: 34px; }
-  .cover-watermark img { width: 54%; opacity: .22; }
-  .cover-identitas { margin-top: 120px; }
+  .cover-judul { text-align: center; font-weight: bold; font-size: 16px; letter-spacing: .5px; margin-top: 16px; line-height: 1.55; }
+  .cover-watermark { position: absolute; top: 80mm; left: 0; right: 0; text-align: center; }
+  .cover-watermark img { width: 52%; opacity: .22; }
+  .cover-identitas { position: absolute; bottom: 10mm; left: 13mm; right: 13mm; }
   .cover-identitas td { padding: 5px 0; font-size: 13.5px; }
   .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 150px; padding: 7px 0; letter-spacing: 1px; }
   .cover-identitas .titik { width: 26px; text-align: center; font-weight: bold; }
@@ -187,7 +191,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
 </head><body>
 
 <!-- ============ HALAMAN 1: COVER ============ -->
-<div class="page">
+<div class="page cover">
   <table style="border:none"><tr>
     <td style="border:none;width:150px">${o.logo ? `<img src="${o.logo}" alt="Logo" style="width:86px;height:86px;object-fit:contain" />` : ''}</td>
     <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
@@ -202,7 +206,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
 </div>
 
 <!-- ============ HALAMAN 2: ISI RAPORT ============ -->
-<div class="page">
+<div class="page isi">
   <div class="kop-raport">${kopInstansi(o)}</div>
   <p class="judul-raport">PENCAPAIAN KOMPETENSI PESERTA DIDIK</p>
   <table class="identitas">
