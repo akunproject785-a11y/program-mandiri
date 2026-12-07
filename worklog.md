@@ -694,3 +694,34 @@ Agent: Z.ai (main)
   relatif terhadap folder schema → file efektif prisma/prisma/dev-uji.db;
   data uji lama pada file itu punya NilaiTp orphan yang membuat GET error
   ("field tp got null") — dibersihkan (Ujian & NilaiTp di-reset, data uji).
+
+Task ID: 56 — raport format "Pencapaian Kompetensi Peserta Didik" + cover + catatan manual
+Agent: Z.ai (main)
+- Permintaan: cetak raport mengikuti PDF "raport min.pdf" & "cover.pdf"; form
+  manual CATATAN USTADZ/AH; deskripsi & kompetensi menyesuaikan TP; deskripsi
+  berawalan nilai (>=95 sangat baik / >=85 baik / >=75 cukup baik / else perlu bimbingan).
+- Implementasi:
+  • lib/raport.ts — mesin HTML raport 2 halaman (cover + isi): kop instansi
+    (setting), cover dengan kotak program + watermark + identitas kotak label
+    hitam; tabel NO|KOMPETENSI|NILAI|PREDIKAT|DESKRIPSI per TP; baris NILAI
+    RATA-RATA + predikat; Keterangan Nilai; box CATATAN USTADZ/AH; TTD
+    Wali Murid / Ketua Program / Musyrif-ah. Predikat: 90-100 Mumtaz,
+    80-89 Jayyid Jiddan, 70-79 Jayyid, 60-70 Maqbul, <60 Rosib. Nilai 2 desimal
+    gaya Indonesia (85,63). Semester otomatis dari tanggal cetak (7-12 = I).
+  • Deskripsi per TP = prefix nilai + teks TP tanpa awalan "Siswa dapat…"
+    (teksDeskripsi) + titik.
+  • API baru /api/ujian/raport-config GET/POST — simpan Setting:
+    catatan per siswa per tahun ajaran (raport_catatan:{siswaId}:{ta}) +
+    kota/ketua/NIP/kop1/kop2/kopProgram/kopAlamat (global).
+  • API /api/ujian/hasil kini membawa nis, kelas, program per siswa.
+  • Dialog "Raport" baru di Hasil Ujian: Textarea Catatan Ustadz/Ah (tersimpan
+    per siswa) + pengaturan kop & tanda tangan + pratinjau live (blob iframe) +
+    Cetak (menyimpan catatan dulu). Sertifikat tetap dialog lama.
+- Verifikasi offline (bun scripts/preview-raport.ts): predikat & prefix sesuai
+  ketentuan di SEMUA rentang; deskripsi contoh identik PDF ("Ananda baik dalam
+  menghafal ayat Al-Qur'an sesuai target…"); nilai "85,63"; semester benar.
+  Pratinjau visual (file:// + screenshot) cover, kop, tabel, catatan, TTD —
+  sesuai kedua PDF contoh. npm run build ✓.
+- Catatan: dialog & API belum teruji di server hidup (login lokal butuh env
+  Supabase yang hilang pasca recycle; token Vercel 403 → deploy menunggu
+  token baru dari pengguna).

@@ -1,0 +1,275 @@
+/**
+ * Mesin cetak raport format "Pencapaian Kompetensi Peserta Didik" (A4, 2 halaman
+ * = cover + isi), mengikuti contoh dokumen yang diberikan pengguna:
+ *  - Cover: logo, kotak program, judul "LAPORAN HASIL BELAJAR SISWA", watermark,
+ *    identitas siswa dalam kotak label hitam.
+ *  - Isi: kop instansi, tabel NO | KOMPETENSI | NILAI | PREDIKAT | DESKRIPSI
+ *    (kompetensi = TP milik musyrif; deskripsi mengikuti nilai), baris
+ *    NILAI RATA-RATA, Keterangan Nilai, CATATAN USTADZ/AH, dan tiga blok
+ *    tanda tangan (Wali Murid / Ketua Program / Musyrif-ah).
+ * Predikat mengikuti keterangan nilai: 90-100 Mumtaz, 80-89 Jayyid Jiddan,
+ * 70-79 Jayyid, 60-70 Maqbul, < 60 Rosib.
+ */
+
+/** Predikat dari rata-rata nilai TP (skala keterangan nilai pada raport). */
+export function predikatDari(nilai: number): string {
+  if (nilai >= 90) return 'Mumtaz'
+  if (nilai >= 80) return 'Jayyid Jiddan'
+  if (nilai >= 70) return 'Jayyid'
+  if (nilai >= 60) return 'Maqbul'
+  return 'Rosib'
+}
+
+/** Awalan deskripsi mengikuti ketentuan nilai dari pengguna. */
+export function prefixDeskripsi(nilai: number): string {
+  if (nilai >= 95) return 'Ananda sangat baik dalam '
+  if (nilai >= 85) return 'Ananda baik dalam '
+  if (nilai >= 75) return 'Ananda cukup baik dalam '
+  return 'Ananda perlu bimbingan dalam '
+}
+
+/** Ubah teks TP menjadi lanjutan deskripsi: buang awalan "Siswa dapat/mampu/bisa" dsb. */
+export function teksDeskripsi(tp: string): string {
+  let t = tp.trim()
+  for (const awalan of ['Siswa dapat ', 'Siswa mampu ', 'Siswa bisa ', 'Ananda dapat ', 'Ananda mampu ', 'Siswa ']) {
+    if (t.toLowerCase().startsWith(awalan.toLowerCase())) {
+      t = t.slice(awalan.length)
+      break
+    }
+  }
+  if (t.length > 0) t = t.charAt(0).toLowerCase() + t.slice(1)
+  return t.replace(/[.,;]+$/, '')
+}
+
+/** Nilai dengan 2 desimal gaya Indonesia ("90,54"). */
+export function formatNilai2(n: number): string {
+  return n.toFixed(2).replace('.', ',')
+}
+
+/** Semester dari tanggal ujian: bulan 7-12 = I (SATU), 1-6 = II (DUA). */
+export function semesterDari(tanggal: string): string {
+  const bulan = Number((tanggal || '').slice(5, 7)) || 1
+  return bulan >= 7 ? 'I (SATU)' : 'II (DUA)'
+}
+
+/** Label TA murni tanpa kata "Tahun Ajaran" (untuk kolom TAHUN AJARAN). */
+export function labelTaMurni(ta: string): string {
+  return ta.replace(/^tahun\s*ajaran[:\s]*/i, '').trim()
+}
+
+const BULAN_INDO = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+/** Tanggal ISO "YYYY-MM-DD" → "17 Juni 2026" (bahan TTD raport). */
+export function formatTanggalCetak(iso: string): string {
+  const [y, m, d] = iso.split('-').map((x) => Number(x))
+  if (!y || !m || !d) return iso
+  return `${d} ${BULAN_INDO[m - 1]} ${y}`
+}
+
+function esc(t: string): string {
+  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+const GAYA = (extra: string) => `
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Times New Roman', Georgia, serif; color: #111; }
+  table { width: 100%; border-collapse: collapse; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  ${extra}
+`
+
+/** Satu logo aplikasi (data URI) dipakai di kop & cover; null bila belum termuat. */
+type OpsiRaport = {
+  nis: string
+  nama: string
+  kelas: string
+  program: string
+  halaqoh: string
+  musyrif: string
+  ta: string
+  tanggalCetak: string
+  /** Rata-rata nilai per TP (kompetensi), urut sesuai TP. */
+  rows: { kompetensi: string; nilai: number }[]
+  rataTotal: number
+  catatan: string
+  kota: string
+  ketuaNama: string
+  ketuaNip: string
+  kop1: string
+  kop2: string
+  kopProgram: string
+  kopAlamat: string
+  logo: string | null
+}
+
+function kopInstansi(o: OpsiRaport): string {
+  const logo = o.logo
+    ? `<img src="${o.logo}" alt="Logo" style="width:74px;height:74px;object-fit:contain" />`
+    : ''
+  const tengahAda = o.kop1 || o.kop2 || o.kopAlamat
+  const tengah = tengahAda
+    ? `<div style="font-size:12px;font-weight:bold;letter-spacing:.3px">${esc(o.kop1.toUpperCase())}</div>
+       <div style="font-size:12px;font-weight:bold;letter-spacing:.3px">${esc(o.kop2.toUpperCase())}</div>
+       <div style="font-size:25px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>
+       <div style="font-size:10px;color:#333">${esc(o.kopAlamat)}</div>`
+    : `<div style="font-size:25px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
+  return `<table style="border:none"><tr>
+    <td style="border:none;width:92px;text-align:center;padding:0">${logo}</td>
+    <td style="border:none;text-align:center;padding:0 4px 6px;border-bottom:3px double #333">${tengah}</td>
+    <td style="border:none;width:92px;text-align:center;padding:0">${logo}</td>
+  </tr></table>`
+}
+
+/** HTML lengkap raport: halaman 1 cover, halaman 2 isi. */
+export function htmlRaportBaru(o: OpsiRaport): string {
+  const rata = o.rataTotal
+  const predikatRata = predikatDari(rata).toUpperCase()
+  const semester = semesterDari(o.tanggalCetak)
+
+  const barisTabel = o.rows
+    .map(
+      (r, i) => `<tr>
+      <td style="text-align:center">${i + 1}</td>
+      <td>${esc(r.kompetensi)}</td>
+      <td style="text-align:center">${esc(formatNilai2(r.nilai))}</td>
+      <td style="text-align:center">${esc(predikatDari(r.nilai))}</td>
+      <td style="text-align:justify">${esc(prefixDeskripsi(r.nilai) + teksDeskripsi(r.kompetensi))}.</td>
+    </tr>`
+    )
+    .join('')
+
+  const keteranganNilai = [
+    ['90 - 100', 'Mumtaz'],
+    ['80 - 89', 'Jayyid Jiddan'],
+    ['70 - 79', 'Jayyid'],
+    ['60 - 70', 'Maqbul'],
+    ['&lt; 60', 'Rosib'],
+  ]
+    .map(([r, p]) => `<div style="display:flex;gap:8px"><span style="width:70px">${r}</span><span style="width:14px">:</span><span>${p}</span></div>`)
+    .join('')
+
+  const judulCover2 = [o.kopProgram.toUpperCase(), o.kop2.toUpperCase()].filter(Boolean).join(' - ') || "PROGRAM QUR'AN"
+
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Raport ${esc(o.nama)}</title>
+<style>${GAYA(`
+  @page { size: A4 portrait; margin: 12mm; }
+  .kop-raport { margin-bottom: 10px; }
+  .judul-raport { text-align: center; font-weight: bold; font-size: 14px; text-decoration: underline; margin: 8px 0 12px; }
+  .identitas { margin-bottom: 12px; font-size: 12px; }
+  .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
+  .identitas .lbl { width: 105px; }
+  .tabel-utama th { text-align: center; font-size: 12px; padding: 5px 6px; }
+  .tabel-utama td { font-size: 12px; padding: 6px 7px; }
+  .bawah-raport { margin-top: 14px; }
+  .bawah-raport td { border: none; vertical-align: top; }
+  .box-catatan { border: 1.5px solid #333; }
+  .box-catatan .head { text-align: center; font-weight: bold; font-size: 12.5px; border-bottom: 1.5px solid #333; padding: 3px; }
+  .box-catatan .isi { padding: 8px 10px; font-size: 12px; text-align: justify; min-height: 118px; }
+  .ket-nilai { font-size: 12px; }
+  .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
+  .ttd { margin-top: 26px; font-size: 12.5px; }
+  .ttd td { border: none; padding: 0 6px; }
+  .ttd .garis { margin: 62px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 190px; text-align: center; }
+  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 5px 26px; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
+  .cover-judul { text-align: center; font-weight: bold; font-size: 17px; letter-spacing: .5px; margin-top: 26px; line-height: 1.55; }
+  .cover-watermark { text-align: center; margin-top: 34px; }
+  .cover-watermark img { width: 54%; opacity: .22; }
+  .cover-identitas { margin-top: 120px; }
+  .cover-identitas td { padding: 5px 0; font-size: 13.5px; }
+  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 150px; padding: 7px 0; letter-spacing: 1px; }
+  .cover-identitas .titik { width: 26px; text-align: center; font-weight: bold; }
+  .cover-identitas .val { border: 1.5px solid #111; text-align: center; font-weight: bold; padding: 7px 4px; }
+`)}</style>
+</head><body>
+
+<!-- ============ HALAMAN 1: COVER ============ -->
+<div class="page">
+  <table style="border:none"><tr>
+    <td style="border:none;width:150px">${o.logo ? `<img src="${o.logo}" alt="Logo" style="width:86px;height:86px;object-fit:contain" />` : ''}</td>
+    <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
+  </tr></table>
+  <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>
+  <div class="cover-watermark">${o.logo ? `<img src="${o.logo}" alt="" />` : ''}</div>
+  <table class="cover-identitas" style="border:none">
+    <tr><td class="lbl">NAMA SISWA</td><td class="titik">:</td><td class="val">${esc(o.nama)}</td></tr>
+    <tr><td class="lbl">NOMOR INDUK</td><td class="titik">:</td><td class="val">${esc(o.nis || '-')}</td></tr>
+    <tr><td class="lbl">KELAS</td><td class="titik">:</td><td class="val">${esc(o.kelas || '-')}</td></tr>
+  </table>
+</div>
+
+<!-- ============ HALAMAN 2: ISI RAPORT ============ -->
+<div class="page">
+  <div class="kop-raport">${kopInstansi(o)}</div>
+  <p class="judul-raport">PENCAPAIAN KOMPETENSI PESERTA DIDIK</p>
+  <table class="identitas">
+    <tr>
+      <td class="lbl">NO. INDUK</td><td>: <b>${esc(o.nis || '-')}</b></td>
+      <td class="lbl">PROGRAM</td><td>: <b>${esc(o.program.toUpperCase() || '-')}</b></td>
+    </tr>
+    <tr>
+      <td class="lbl">NAMA</td><td>: <b>${esc(o.nama)}</b></td>
+      <td class="lbl">SEMESTER</td><td>: <b>${semester}</b></td>
+    </tr>
+    <tr>
+      <td class="lbl">KELAS</td><td>: <b>${esc(o.kelas || '-')}</b></td>
+      <td class="lbl">TAHUN AJARAN</td><td>: <b>${esc(labelTaMurni(o.ta) || '-')}</b></td>
+    </tr>
+  </table>
+  <table class="tabel-utama">
+    <thead><tr>
+      <th style="width:26px">NO</th>
+      <th>KOMPETENSI</th>
+      <th style="width:52px">NILAI</th>
+      <th style="width:82px">PREDIKAT</th>
+      <th style="width:44%">DESKRIPSI</th>
+    </tr></thead>
+    <tbody>
+      ${barisTabel}
+      <tr>
+        <td></td>
+        <td style="text-align:center;font-weight:bold">NILAI RATA-RATA</td>
+        <td style="text-align:center;font-weight:bold">${esc(formatNilai2(rata))}</td>
+        <td colspan="2" style="text-align:center;font-weight:bold">${esc(predikatRata)}</td>
+      </tr>
+    </tbody>
+  </table>
+  <table class="bawah-raport">
+    <tr>
+      <td style="width:37%">
+        <div class="ket-nilai">
+          <div class="judul">Keterangan Nilai :</div>
+          ${keteranganNilai}
+        </div>
+      </td>
+      <td style="padding-left:10px">
+        <div class="box-catatan">
+          <div class="head">CATATAN USTADZ/AH:</div>
+          <div class="isi">${esc(o.catatan)}</div>
+        </div>
+      </td>
+    </tr>
+  </table>
+  <table class="ttd">
+    <tr>
+      <td style="width:30%;vertical-align:top">
+        Wali Murid
+        <div class="garis" style="margin-top:80px">&nbsp;</div>
+      </td>
+      <td style="width:34%;vertical-align:bottom;text-align:center">
+        Mengetahui,<br/>Ketua Program Qur'an
+        <div class="garis">${esc(o.ketuaNama || '\u00a0')}</div>
+        <div style="font-size:11.5px">NIP. ${esc(o.ketuaNip || '-')}</div>
+      </td>
+      <td style="width:30%;vertical-align:top;text-align:center">
+        ${esc(o.kota)}${o.kota ? ', ' : ''}${esc(formatTanggalCetak(o.tanggalCetak))}<br/>Musyrif / Musyrifah
+        <div class="garis">${esc(o.musyrif || '\u00a0')}</div>
+      </td>
+    </tr>
+  </table>
+</div>
+</body></html>`
+}

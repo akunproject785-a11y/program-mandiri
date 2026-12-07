@@ -9,13 +9,16 @@
  * Cetak memakai Dialog preview (iframe) lalu window.print() — tanpa file server.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Printer, RotateCcw } from 'lucide-react'
+import { Award, Printer, RotateCcw, Save, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
-import type { HasilUjianData, HasilUjianItem, UjianItem } from '@/lib/types'
+import { htmlRaportBaru } from '@/lib/raport'
+import type { HasilUjianData, HasilUjianItem, RaportConfig, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -35,6 +38,18 @@ import { EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/
 
 /** Jumlah peringkat teratas yang dapat mencetak sertifikat. */
 const JUMLAH_SERTIFIKAT = 3
+
+/** Konfigurasi raport kosong — dipakai bila GET pengaturan belum tersedia. */
+const CFG_KOSONG: RaportConfig = {
+  catatan: {},
+  kota: '',
+  ketuaNama: '',
+  ketuaNip: '',
+  kop1: '',
+  kop2: '',
+  kopProgram: '',
+  kopAlamat: '',
+}
 
 /** Warna badge peringkat: 1 emas, 2 perak, 3 perunggu. */
 function RankBadge({ rank }: { rank: number }) {
@@ -138,72 +153,6 @@ function htmlSertifikat(o: {
 }
 
 /** HTML raport ujian per siswa (A4 portrait) — rincian seluruh ujian & nilai per TP. */
-function htmlRaport(o: {
-  item: HasilUjianItem
-  ta: string
-  musyrif: string
-}): string {
-  const tanggalCetak = formatTanggalIndo(new Date().toISOString().slice(0, 10))
-  const terbaik = Math.max(...o.item.detail.map((d) => d.nilai))
-  const baris = o.item.detail
-    .map((d, i) => {
-      const rincian = (d.nilaiTp ?? [])
-        .map((n, j) => `<div>TP${j + 1}. ${esc(n.teks)}: <b>${n.nilai}</b></div>`)
-        .join('')
-      const catatan = d.catatan ? `<div style="margin-top:3px;color:#555">Catatan: ${esc(d.catatan)}</div>` : ''
-      return `<tr>
-        <td style="text-align:center">${i + 1}</td>
-        <td style="white-space:nowrap">${formatTanggalIndo(d.tanggal)}</td>
-        <td>${esc(d.jenis)}</td>
-        <td>${d.bab ? esc(d.bab) : '—'}</td>
-        <td>${rincian}${catatan}</td>
-        <td style="text-align:center;font-weight:bold">${d.nilai}</td>
-      </tr>`
-    })
-    .join('')
-  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Raport ${esc(o.item.siswaNama)}</title>
-<style>${GAYA(`
-  @page { size: A4 portrait; margin: 12mm; }
-  .kop { text-align: center; border-bottom: 3px double #333; padding-bottom: 8px; margin-bottom: 16px; }
-  .kop h1 { font-size: 20px; }
-  .kop p { font-size: 13px; color: #444; }
-  .identitas { width: 60%; margin: 0 auto 14px; font-size: 13px; }
-  .identitas td { border: none; padding: 2px 4px; }
-  .judul { font-size: 15px; font-weight: bold; text-align: center; margin-bottom: 10px; }
-  .rekap { margin-top: 12px; font-size: 13px; }
-  .rekap td { border: 1px solid #444; padding: 6px 10px; }
-  .ttd { display: flex; justify-content: flex-end; margin-top: 26px; font-size: 13px; }
-  .garis { margin-top: 40px; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; }
-`)}
-</style>
-</head><body>
-  <div class="kop">
-    <h1>RAPORT UJIAN HAFALAN AL-QUR'AN</h1>
-    <p>Program Qur'an Mandiri — ${esc(labelTahunAjaran(o.ta))}</p>
-  </div>
-  <table class="identitas">
-    <tr><td style="width:140px">Nama Siswa</td><td>: <b>${esc(o.item.siswaNama)}</b></td></tr>
-    <tr><td>Halaqoh</td><td>: ${esc(o.item.halaqohNama)}</td></tr>
-    <tr><td>Musyrif / Musyrifah</td><td>: ${esc(o.musyrif)}</td></tr>
-  </table>
-  <p class="judul">Daftar Hasil Ujian</p>
-  <table>
-    <thead><tr><th style="width:26px">No</th><th style="width:88px">Tanggal</th><th style="width:90px">Jenis</th><th style="width:120px">Bab / Hafalan</th><th>Rincian Nilai per TP</th><th style="width:44px;text-align:center">Rata</th></tr></thead>
-    <tbody>${baris}</tbody>
-  </table>
-  <table class="rekap">
-    <tr>
-      <td>Jumlah ujian: <b>${o.item.jumlahUjian}</b></td>
-      <td>Rata-rata keseluruhan: <b>${o.item.rataNilai}</b></td>
-      <td>Nilai terbaik: <b>${terbaik}</b></td>
-    </tr>
-  </table>
-  <div class="ttd">
-    <div style="text-align:center">${tanggalCetak}<br/>Musyrif / Musyrifah<br/><span class="garis" style="display:block">${esc(o.musyrif)}</span></div>
-  </div>
-</body></html>`
-}
-
 type CetakState = { judul: string; html: string } | null
 
 export default function HasilUjianSection() {
@@ -211,6 +160,25 @@ export default function HasilUjianSection() {
   const [loading, setLoading] = useState(true)
   const [cetak, setCetak] = useState<CetakState>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  // Pengaturan raport (catatan per siswa + kop instansi + tanda tangan).
+  const [cfg, setCfg] = useState<RaportConfig | null>(null)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
+  const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
+  const [catatanForm, setCatatanForm] = useState('')
+  const [formKop, setFormKop] = useState({
+    kota: '',
+    ketuaNama: '',
+    ketuaNip: '',
+    kop1: '',
+    kop2: '',
+    kopProgram: '',
+    kopAlamat: '',
+  })
+  const [bukaSetelan, setBukaSetelan] = useState(false)
+  const [setelanLoading, setSetelanLoading] = useState(false)
+  const iframeRaportRef = useRef<HTMLIFrameElement>(null)
 
   // Dokumen cetak dimuat lewat Blob URL (bukan atribut srcdoc — beberapa
   // browser tidak mem-parse srcdoc yang di-set React, sehingga pratinjau
@@ -227,9 +195,131 @@ export default function HasilUjianSection() {
       .then(setData)
       .catch((err: Error) => toast.error(err.message))
       .finally(() => setLoading(false))
+    api<RaportConfig>('/api/ujian/raport-config')
+      .then(setCfg)
+      .catch(() => {})
   }, [])
 
   useEffect(muat, [muat])
+
+  // Logo aplikasi (public/logo.png) dijadikan data URI untuk dokumen cetak.
+  useEffect(() => {
+    fetch('/logo.png')
+      .then((r) => (r.ok ? r.blob() : null))
+      .then(
+        (b) =>
+          b &&
+          new Promise<string | null>((res) => {
+            const rd = new FileReader()
+            rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
+            rd.onerror = () => res(null)
+            rd.readAsDataURL(b)
+          })
+      )
+      .then((v) => v && setLogoUrl(v))
+      .catch(() => {})
+  }, [])
+
+  /** Rata-rata nilai per TP (kompetensi) dari seluruh ujian siswa, urut TP. */
+  const rowsTp = (item: HasilUjianItem) => {
+    const map = new Map<string, { teks: string; sum: number; c: number }>()
+    for (const d of item.detail) {
+      for (const n of d.nilaiTp ?? []) {
+        const cur = map.get(n.tpId)
+        if (cur) {
+          cur.sum += n.nilai
+          cur.c += 1
+        } else {
+          map.set(n.tpId, { teks: n.teks, sum: n.nilai, c: 1 })
+        }
+      }
+    }
+    return [...map.values()].map((r) => ({ kompetensi: r.teks, nilai: r.sum / r.c }))
+  }
+
+  const bukaRaport = (item: HasilUjianItem) => {
+    const c = cfg ?? CFG_KOSONG
+    setRaportItem(item)
+    setCatatanForm(c.catatan[item.siswaId] ?? '')
+    setFormKop({
+      kota: c.kota,
+      ketuaNama: c.ketuaNama,
+      ketuaNip: c.ketuaNip,
+      kop1: c.kop1,
+      kop2: c.kop2,
+      kopProgram: c.kopProgram,
+      kopAlamat: c.kopAlamat,
+    })
+    setBukaSetelan(false)
+  }
+
+  /** Simpan catatan + pengaturan kop & tanda tangan, lalu perbarui cache lokal. */
+  const simpanSetelanRaport = async () => {
+    if (!raportItem) return
+    setSetelanLoading(true)
+    try {
+      await api('/api/ujian/raport-config', {
+        method: 'POST',
+        body: { siswaId: raportItem.siswaId, catatan: catatanForm, ...formKop },
+      })
+      const sebelum = cfg ?? CFG_KOSONG
+      setCfg({
+        ...sebelum,
+        catatan: { ...sebelum.catatan, [raportItem.siswaId]: catatanForm },
+        ...formKop,
+      })
+      toast.success('Catatan & pengaturan raport tersimpan')
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setSetelanLoading(false)
+    }
+  }
+
+  // Pratinjau raport (cover + isi) diperbarui langsung mengikuti form.
+  const htmlRaportLive = useMemo(() => {
+    if (!raportItem) return ''
+    return htmlRaportBaru({
+      nis: raportItem.nis,
+      nama: raportItem.siswaNama,
+      kelas: raportItem.kelas,
+      program: raportItem.program,
+      halaqoh: raportItem.halaqohNama,
+      musyrif: data?.musyrifNama ?? '',
+      ta: data?.tahunAjaran ?? '',
+      tanggalCetak: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      rows: rowsTp(raportItem),
+      rataTotal: raportItem.rataNilai,
+      catatan: catatanForm,
+      kota: formKop.kota,
+      ketuaNama: formKop.ketuaNama,
+      ketuaNip: formKop.ketuaNip,
+      kop1: formKop.kop1,
+      kop2: formKop.kop2,
+      kopProgram: formKop.kopProgram,
+      kopAlamat: formKop.kopAlamat,
+      logo: logoUrl,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raportItem, catatanForm, formKop, logoUrl, data])
+
+  const urlRaport = useMemo(
+    () => (htmlRaportLive ? URL.createObjectURL(new Blob([htmlRaportLive], { type: 'text/html' })) : ''),
+    [htmlRaportLive]
+  )
+  useEffect(
+    () => () => {
+      if (urlRaport) URL.revokeObjectURL(urlRaport)
+    },
+    [urlRaport]
+  )
+
+  /** Cetak raport — simpan catatan/setelan dulu agar tidak hilang. */
+  const cetakRaport = async () => {
+    if (setelanLoading) return
+    await simpanSetelanRaport()
+    iframeRaportRef.current?.contentWindow?.print()
+  }
 
   const bukaSertifikat = (item: HasilUjianItem, rank: number) => {
     setCetak({
@@ -243,13 +333,6 @@ export default function HasilUjianSection() {
         ta: data?.tahunAjaran ?? '',
         musyrif: data?.musyrifNama ?? '',
       }),
-    })
-  }
-
-  const bukaRaport = (item: HasilUjianItem) => {
-    setCetak({
-      judul: `Raport — ${item.siswaNama}`,
-      html: htmlRaport({ item, ta: data?.tahunAjaran ?? '', musyrif: data?.musyrifNama ?? '' }),
     })
   }
 
@@ -381,7 +464,7 @@ export default function HasilUjianSection() {
         </>
       )}
 
-      {/* Preview cetak (sertifikat / raport) */}
+      {/* Preview cetak (sertifikat) */}
       <Dialog open={cetak !== null} onOpenChange={(v) => !v && setCetak(null)}>
         <DialogContent className="flex h-[85vh] max-w-4xl flex-col">
           <DialogHeader>
@@ -401,6 +484,84 @@ export default function HasilUjianSection() {
               Tutup
             </Button>
             <Button onClick={cetakSekarang}>
+              <Printer className="h-4 w-4" /> Cetak
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog raport (format Pencapaian Kompetensi): form catatan ustadz/ah +
+          pengaturan kop & tanda tangan + pratinjau live (cover + isi). */}
+      <Dialog open={raportItem !== null} onOpenChange={(v) => !v && setRaportItem(null)}>
+        <DialogContent className="flex h-[92vh] max-w-4xl flex-col">
+          <DialogHeader>
+            <DialogTitle>Raport — {raportItem?.siswaNama}</DialogTitle>
+            <DialogDescription>
+              Isi catatan ustadz/ah (tersimpan per siswa), periksa pratinjau cover &amp; raport,
+              lalu Cetak.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[36vh] space-y-3 overflow-y-auto rounded-md border bg-muted/30 p-3 pr-1">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Catatan Ustadz/Ah</label>
+              <Textarea
+                rows={3}
+                value={catatanForm}
+                onChange={(e) => setCatatanForm(e.target.value)}
+                placeholder="mis. Hafalan ananda sudah lumayan bagus, tetap jaga muroja'ah di rumah. Baarakallahu Fiik."
+              />
+            </div>
+            <button
+              type="button"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:underline"
+              onClick={() => setBukaSetelan((v) => !v)}
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {bukaSetelan ? 'Sembunyikan' : 'Tampilkan'} pengaturan kop &amp; tanda tangan
+            </button>
+            {bukaSetelan ? (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ['kota', 'Kota (tanda tangan)', 'mis. Sukoharjo'],
+                    ['ketuaNama', 'Nama Ketua Program', 'mis. Ust. M. Ridwan S., M.Pd.'],
+                    ['ketuaNip', 'NIP Ketua Program', 'mis. 12345 atau -'],
+                    ['kopProgram', 'Nama program (kop)', "mis. Program Qur'an"],
+                    ['kop1', 'Kop baris 1 (instansi)', 'mis. Kantor Kementerian Agama Kota …'],
+                    ['kop2', 'Kop baris 2 (instansi)', 'mis. Madrasah Ibtidiyah Negeri (MIN) 6 …'],
+                    ['kopAlamat', 'Alamat (kop)', 'mis. Nglawu RT.03 RW.02 …'],
+                  ] as const
+                ).map(([k, lbl, ph]) => (
+                  <div key={k} className="space-y-1">
+                    <label className="text-xs text-muted-foreground">{lbl}</label>
+                    <Input
+                      value={formKop[k]}
+                      onChange={(e) => setFormKop((p) => ({ ...p, [k]: e.target.value }))}
+                      placeholder={ph}
+                    />
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Pengaturan kop &amp; tanda tangan bersifat global (dipakai semua raport); catatan
+                  disimpan per siswa pada tahun ajaran aktif.
+                </p>
+              </div>
+            ) : null}
+          </div>
+          <iframe
+            ref={iframeRaportRef}
+            title="Pratinjau raport"
+            src={urlRaport}
+            className="min-h-0 w-full flex-1 rounded-md border bg-white"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setRaportItem(null)}>
+              Tutup
+            </Button>
+            <Button variant="outline" onClick={simpanSetelanRaport} disabled={setelanLoading}>
+              <Save className="h-4 w-4" /> Simpan
+            </Button>
+            <Button onClick={cetakRaport} disabled={setelanLoading}>
               <Printer className="h-4 w-4" /> Cetak
             </Button>
           </div>

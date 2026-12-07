@@ -6,7 +6,14 @@ import type { Prisma } from '@prisma/client'
 
 /** Include data relasi untuk pemetaan detail ujian (sama dengan /api/ujian/musyrif). */
 const ujianInclude = {
-  siswa: { select: { nama: true, halaqoh: { select: { nama: true } } } },
+  siswa: {
+    select: {
+      nama: true,
+      nis: true,
+      kelas: true,
+      halaqoh: { select: { nama: true, program: { select: { nama: true } } } },
+    },
+  },
   musyrif: { select: { namaLengkap: true } },
   nilaiTp: { orderBy: { tp: { urutan: 'asc' } }, select: { tpId: true, nilai: true, tp: { select: { teks: true } } } },
 } satisfies Prisma.UjianInclude
@@ -21,6 +28,9 @@ function mapUjian(u: UjianWithRelasi) {
     siswaId: u.siswaId,
     siswaNama: u.siswa?.nama ?? '',
     halaqohNama: u.siswa?.halaqoh?.nama ?? null,
+    nis: u.siswa?.nis ?? '',
+    kelas: u.siswa?.kelas ?? '',
+    program: u.siswa?.halaqoh?.program?.nama ?? '',
     tanggal: u.tanggal,
     jenis: u.jenis,
     bab: u.bab,
@@ -65,7 +75,15 @@ export async function GET() {
     // Kelompokkan per siswa: jumlah ujian, total nilai, dan detail lengkap.
     const perSiswa = new Map<
       string,
-      { siswaNama: string; halaqohNama: string; total: number; detail: ReturnType<typeof mapUjian>[] }
+      {
+        siswaNama: string
+        halaqohNama: string
+        nis: string
+        kelas: string
+        program: string
+        total: number
+        detail: ReturnType<typeof mapUjian>[]
+      }
     >()
     for (const u of rows) {
       const sekarang = perSiswa.get(u.siswaId)
@@ -77,6 +95,9 @@ export async function GET() {
         perSiswa.set(u.siswaId, {
           siswaNama: item.siswaNama,
           halaqohNama: item.halaqohNama ?? '',
+          nis: item.nis,
+          kelas: item.kelas,
+          program: item.program,
           total: u.nilai,
           detail: [item],
         })
@@ -88,6 +109,9 @@ export async function GET() {
         siswaId,
         siswaNama: s.siswaNama,
         halaqohNama: s.halaqohNama,
+        nis: s.nis,
+        kelas: s.kelas,
+        program: s.program,
         jumlahUjian: s.detail.length,
         rataNilai: Math.round(s.total / s.detail.length),
         detail: s.detail,

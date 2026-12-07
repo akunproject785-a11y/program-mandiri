@@ -409,12 +409,34 @@ export interface HasilUjianItem {
   siswaId: string
   siswaNama: string
   halaqohNama: string
+  /** Nomor induk siswa (NIS) — kolom NO. INDUK di raport. */
+  nis: string
+  /** Kelas siswa — kolom KELAS di raport & cover. */
+  kelas: string
+  /** Nama program halaqoh siswa — kolom PROGRAM di raport & cover. */
+  program: string
   /** Jumlah ujian yang sudah dicatat untuk siswa ini. */
   jumlahUjian: number
   /** Rata-rata nilai seluruh ujian siswa (0–100). */
   rataNilai: number
   /** Detail seluruh ujian siswa (urut tanggal terbaru) — bahan cetak raport. */
   detail: UjianItem[]
+}
+
+/** Pengaturan cetak raport: catatan per siswa + kop instansi + tanda tangan. */
+export interface RaportConfig {
+  /** Catatan ustadz/ah per siswa (key = siswaId) pada tahun ajaran aktif. */
+  catatan: Record<string, string>
+  /** Kota pada kop tanda tangan (mis. "Sukoharjo"). */
+  kota: string
+  ketuaNama: string
+  ketuaNip: string
+  /** Baris 1 & 2 kop instansi (mis. nama kantor & madrasah). */
+  kop1: string
+  kop2: string
+  /** Nama program besar pada kop & cover (mis. "PROGRAM QUR'AN"). */
+  kopProgram: string
+  kopAlamat: string
 }
 
 /** Respons GET /api/ujian/hasil. */
