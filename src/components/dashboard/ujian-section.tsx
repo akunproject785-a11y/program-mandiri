@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BookOpenCheck, CalendarRange, FileCheck, RotateCcw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
-import { formatTanggalIndo } from '@/lib/format'
+import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
 import type { TahunAjaranItem, UjianAdminData, UjianItem, UjianRekapMusyrif } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -114,7 +114,7 @@ export default function UjianSection() {
         nilai ? 'Menu Ujian musyrif diaktifkan' : 'Menu Ujian musyrif dinonaktifkan',
         {
           description: nilai
-            ? `Musyrif kini mencatat ujian untuk tahun ajaran ${ta}.`
+            ? `Musyrif kini mencatat ujian untuk ${labelTahunAjaran(ta)}.`
             : 'Menu Ujian disembunyikan dari dashboard musyrif.',
         }
       )
@@ -223,7 +223,7 @@ export default function UjianSection() {
         title="Ujian"
         description={
           ta
-            ? `Aktifkan menu Ujian untuk musyrif dan pantau rekapan ujian tahun ajaran ${ta} dari masing-masing musyrif.`
+            ? `Aktifkan menu Ujian untuk musyrif dan pantau rekapan ujian ${labelTahunAjaran(ta)} dari masing-masing musyrif.`
             : 'Isi tahun ajaran terlebih dahulu, lalu aktifkan menu Ujian untuk musyrif.'
         }
       >
@@ -520,7 +520,7 @@ export default function UjianSection() {
               {adaFilter
                 ? `Rentang: ${dari ? formatTanggalIndo(dari) : '…'} — ${sampai ? formatTanggalIndo(sampai) : '…'}`
                 : 'Seluruh ujian yang dicatat musyrif ini.'}
-              {ta ? ` Tahun Ajaran ${ta}.` : ''}
+              {ta ? ` ${labelTahunAjaran(ta)}.` : ''}
             </DialogDescription>
           </DialogHeader>
           {detailLoading || detail === null ? (

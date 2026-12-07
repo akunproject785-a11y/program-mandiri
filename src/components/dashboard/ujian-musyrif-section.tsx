@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
-import { formatTanggalIndo, hariFromTanggal } from '@/lib/format'
+import { formatTanggalIndo, hariFromTanggal, labelTahunAjaran } from '@/lib/format'
 import type { TpTipeSama, UjianItem, UjianMusyrifData, UjianSiswaOpsi } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -315,7 +315,7 @@ export default function UjianMusyrifSection() {
     <div className="space-y-6">
       <SectionHeader
         title="Ujian"
-        description={`Tahun Ajaran ${data.tahunAjaran}. Tahap 1: input Tujuan Pembelajaran (minimal 2). Tahap 2: catat ujian siswa dengan nilai per TP.`}
+        description={`${labelTahunAjaran(data.tahunAjaran)}. Tahap 1: input Tujuan Pembelajaran (minimal 2). Tahap 2: catat ujian siswa dengan nilai per TP.`}
       >
         <Button variant="outline" size="sm" onClick={muat} disabled={loading}>
           <RotateCcw className="h-4 w-4" /> Muat ulang

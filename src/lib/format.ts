@@ -105,3 +105,9 @@ export function getNilaiVariant(nilai?: string | null): 'default' | 'secondary' 
   if (nilai.startsWith('C')) return 'outline'
   return 'destructive'
 }
+
+/** Sisipkan label tahun ajaran tanpa duplikasi — bila admin sudah menulis kata
+ *  "Tahun Ajaran" di labelnya (mis. "Tahun Ajaran 2026-2027"), pakai apa adanya. */
+export function labelTahunAjaran(label: string): string {
+  return /tahun\s*ajaran/i.test(label) ? label : `Tahun Ajaran ${label}`
+}

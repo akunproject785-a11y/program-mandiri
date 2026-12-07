@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Award, Printer, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
-import { formatTanggalIndo } from '@/lib/format'
+import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
 import type { HasilUjianData, HasilUjianItem, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -128,7 +128,7 @@ function htmlSertifikat(o: {
     atas prestasi hafalan Al-Qur'an dengan <span class="nilai">Peringkat ${o.rank}</span><br/>
     dan rata-rata nilai ujian <span class="nilai">${o.rata}</span>
     dari ${o.jumlah} ujian<br/>
-    pada Tahun Ajaran ${esc(o.ta)} — Masya Allah, pertahankan dan tingkatkan.
+    pada ${esc(labelTahunAjaran(o.ta))} — Masya Allah, pertahankan dan tingkatkan.
   </p>
   <div class="ttd">
     <div>${tanggal}</div>
@@ -179,7 +179,7 @@ function htmlRaport(o: {
 </head><body>
   <div class="kop">
     <h1>RAPORT UJIAN HAFALAN AL-QUR'AN</h1>
-    <p>Program Qur'an Mandiri — Tahun Ajaran ${esc(o.ta)}</p>
+    <p>Program Qur'an Mandiri — ${esc(labelTahunAjaran(o.ta))}</p>
   </div>
   <table class="identitas">
     <tr><td style="width:140px">Nama Siswa</td><td>: <b>${esc(o.item.siswaNama)}</b></td></tr>
@@ -268,7 +268,7 @@ export default function HasilUjianSection() {
         title="Hasil Ujian"
         description={
           data.tahunAjaran
-            ? `Rekap nilai ujian hafalan binaan Anda pada tahun ajaran ${data.tahunAjaran}, terurut dari nilai tertinggi. ${JUMLAH_SERTIFIKAT} teratas dapat mencetak sertifikat, dan setiap siswa dapat mencetak raport.`
+            ? `Rekap nilai ujian hafalan binaan Anda pada ${labelTahunAjaran(data.tahunAjaran)}, terurut dari nilai tertinggi. ${JUMLAH_SERTIFIKAT} teratas dapat mencetak sertifikat, dan setiap siswa dapat mencetak raport.`
             : 'Rekap nilai ujian hafalan binaan Anda.'
         }
       >
