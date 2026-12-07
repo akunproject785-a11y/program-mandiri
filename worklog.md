@@ -752,3 +752,16 @@ Agent: Z.ai (main)
 - Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; visual halaman 2 — tabel
   berborder penuh, TTD Ketua lebih bawah, konten tetap muat 1 halaman.
   npm run build ✓.
+
+Task ID: 59 — cover identitas center + font diperbesar seluruh raport
+Agent: Z.ai (main)
+- Cover: blok identitas (NAMA SISWA/NOMOR INDUK/KELAS) dibatasi lebar 156mm dan
+  diteruskan ke tengah halaman (left/right 0 + margin auto, bottom absolut);
+  font identitas 13.5→16px, label 15px, border val 2px; judul 16→20px;
+  kotak program 14→17px; logo 86→100px; watermark 52%→55%.
+- Isi: kop (logo 84px, instansi 13px, PROGRAM QUR'AN 28px, alamat 11px),
+  judul 15px, identitas 13px, tabel nilai 12.5px + padding 6px 8px,
+  keterangan nilai & catatan 12.5px, TTD 13px, garis 200px, NIP 12px.
+- Verifikasi: scrollHeight tiap .page = clientHeight 1123px (tidak meluber);
+  PDF A4 = Pages 2, 595.92×842.88 pts; visual hal 1 (identitas center, font
+  besar) & hal 2 (penuh rapi, TTD Ketua tetap paling bawah). Build ✓.

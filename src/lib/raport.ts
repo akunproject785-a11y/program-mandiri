@@ -108,19 +108,19 @@ type OpsiRaport = {
 
 function kopInstansi(o: OpsiRaport): string {
   const logo = o.logo
-    ? `<img src="${o.logo}" alt="Logo" style="width:74px;height:74px;object-fit:contain" />`
+    ? `<img src="${o.logo}" alt="Logo" style="width:84px;height:84px;object-fit:contain" />`
     : ''
   const tengahAda = o.kop1 || o.kop2 || o.kopAlamat
   const tengah = tengahAda
-    ? `<div style="font-size:12px;font-weight:bold;letter-spacing:.3px">${esc(o.kop1.toUpperCase())}</div>
-       <div style="font-size:12px;font-weight:bold;letter-spacing:.3px">${esc(o.kop2.toUpperCase())}</div>
-       <div style="font-size:25px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>
-       <div style="font-size:10px;color:#333">${esc(o.kopAlamat)}</div>`
-    : `<div style="font-size:25px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
+    ? `<div style="font-size:13px;font-weight:bold;letter-spacing:.3px">${esc(o.kop1.toUpperCase())}</div>
+       <div style="font-size:13px;font-weight:bold;letter-spacing:.3px">${esc(o.kop2.toUpperCase())}</div>
+       <div style="font-size:28px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>
+       <div style="font-size:11px;color:#333">${esc(o.kopAlamat)}</div>`
+    : `<div style="font-size:28px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
   return `<table style="border:none"><tr>
-    <td style="border:none;width:92px;text-align:center;padding:0">${logo}</td>
+    <td style="border:none;width:104px;text-align:center;padding:0">${logo}</td>
     <td style="border:none;text-align:center;padding:0 4px 6px;border-bottom:3px double #333">${tengah}</td>
-    <td style="border:none;width:92px;text-align:center;padding:0">${logo}</td>
+    <td style="border:none;width:104px;text-align:center;padding:0">${logo}</td>
   </tr></table>`
 }
 
@@ -162,39 +162,40 @@ export function htmlRaportBaru(o: OpsiRaport): string {
      tinggi tetap + overflow hidden agar konten tidak meluber ke halaman 3. */
   .page { width: 210mm; height: 297mm; padding: 12mm 13mm 9mm; page-break-after: always; position: relative; overflow: hidden; background: #fff; }
   .kop-raport { margin-bottom: 8px; }
-  .judul-raport { text-align: center; font-weight: bold; font-size: 14px; text-decoration: underline; margin: 6px 0 10px; }
-  .identitas { margin-bottom: 10px; font-size: 12px; }
+  .judul-raport { text-align: center; font-weight: bold; font-size: 15px; text-decoration: underline; margin: 8px 0 12px; }
+  .identitas { margin-bottom: 12px; font-size: 13px; }
   .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
   .identitas .lbl { width: 105px; }
   .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; }
-  .tabel-utama th { text-align: center; font-size: 11.5px; padding: 4px 6px; }
-  .tabel-utama td { font-size: 11.5px; padding: 5px 7px; }
-  .bawah-raport { margin-top: 10px; page-break-inside: avoid; }
+  .tabel-utama th { text-align: center; font-size: 12.5px; padding: 5px 6px; }
+  .tabel-utama td { font-size: 12.5px; padding: 6px 8px; }
+  .bawah-raport { margin-top: 12px; page-break-inside: avoid; }
   .bawah-raport td { border: none; vertical-align: top; }
   .box-catatan { border: 1.5px solid #333; }
-  .box-catatan .head { text-align: center; font-weight: bold; font-size: 12px; border-bottom: 1.5px solid #333; padding: 3px; }
-  .box-catatan .isi { padding: 8px 10px; font-size: 11.5px; text-align: justify; min-height: 104px; }
-  .ket-nilai { font-size: 11.5px; }
+  .box-catatan .head { text-align: center; font-weight: bold; font-size: 13px; border-bottom: 1.5px solid #333; padding: 3px; }
+  .box-catatan .isi { padding: 9px 11px; font-size: 12.5px; text-align: justify; min-height: 96px; }
+  .ket-nilai { font-size: 12.5px; }
   .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
-  .ttd { margin-top: 20px; font-size: 12px; page-break-inside: avoid; }
+  .ttd { margin-top: 22px; font-size: 13px; page-break-inside: avoid; }
   .ttd td { border: none; padding: 0 6px; }
-  .ttd .garis { margin: 52px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 190px; text-align: center; }
-  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 5px 26px; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
-  .cover-judul { text-align: center; font-weight: bold; font-size: 16px; letter-spacing: .5px; margin-top: 16px; line-height: 1.55; }
-  .cover-watermark { position: absolute; top: 80mm; left: 0; right: 0; text-align: center; }
-  .cover-watermark img { width: 52%; opacity: .22; }
-  .cover-identitas { position: absolute; bottom: 10mm; left: 13mm; right: 13mm; }
-  .cover-identitas td { padding: 5px 0; font-size: 13.5px; }
-  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 150px; padding: 7px 0; letter-spacing: 1px; }
-  .cover-identitas .titik { width: 26px; text-align: center; font-weight: bold; }
-  .cover-identitas .val { border: 1.5px solid #111; text-align: center; font-weight: bold; padding: 7px 4px; }
+  .ttd .garis { margin: 48px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 200px; text-align: center; }
+  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 7px 30px; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 20px; line-height: 1.55; }
+  .cover-watermark { position: absolute; top: 78mm; left: 0; right: 0; text-align: center; }
+  .cover-watermark img { width: 55%; opacity: .22; }
+  /* Identitas cover: blok dibatasi lebar 156mm lalu diteruskan ke tengah halaman. */
+  .cover-identitas { position: absolute; bottom: 10mm; left: 0; right: 0; margin: 0 auto; width: 156mm; }
+  .cover-identitas td { padding: 8px 0; font-size: 16px; }
+  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 52mm; padding: 9px 0; font-size: 15px; letter-spacing: 1.5px; }
+  .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; }
+  .cover-identitas .val { border: 2px solid #111; text-align: center; font-weight: bold; padding: 9px 4px; }
 `)}</style>
 </head><body>
 
 <!-- ============ HALAMAN 1: COVER ============ -->
 <div class="page cover">
   <table style="border:none"><tr>
-    <td style="border:none;width:150px">${o.logo ? `<img src="${o.logo}" alt="Logo" style="width:86px;height:86px;object-fit:contain" />` : ''}</td>
+    <td style="border:none;width:150px">${o.logo ? `<img src="${o.logo}" alt="Logo" style="width:100px;height:100px;object-fit:contain" />` : ''}</td>
     <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
   </tr></table>
   <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>
@@ -267,7 +268,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
       <td style="width:34%;vertical-align:bottom;text-align:center;padding-top:56px">
         Mengetahui,<br/>Ketua Program Qur'an
         <div class="garis">${esc(o.ketuaNama || '\u00a0')}</div>
-        <div style="font-size:11.5px">NIP. ${esc(o.ketuaNip || '-')}</div>
+        <div style="font-size:12px">NIP. ${esc(o.ketuaNip || '-')}</div>
       </td>
       <td style="width:30%;vertical-align:top;text-align:center">
         ${esc(o.kota)}${o.kota ? ', ' : ''}${esc(formatTanggalCetak(o.tanggalCetak))}<br/>Musyrif / Musyrifah
