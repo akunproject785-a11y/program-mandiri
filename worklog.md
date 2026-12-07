@@ -789,3 +789,17 @@ Agent: Z.ai (main)
 - Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; kedua halaman tidak meluber;
   visual cover — logo besar di tengah, tidak menabrak judul & identitas.
   npm run build ✓.
+
+Task ID: 62 — identitas & TTD raport mengikuti data akun (audit + fix semester)
+Agent: Z.ai (main)
+- Audit seluruh field: NO. INDUK/NAMA/KELAS/PROGRAM dari record siswa (API
+  /api/ujian/hasil), TAHUN AJARAN dari tahun ajaran aktif (DB), Musyrif dari
+  akun musyrif login, kota/ketua/kop dari setting raport-config, tanggal TTD =
+  tanggal cetak (hari ini WIB) — semuanya dinamis ✓.
+- Fix: SEMESTER selama ini dihitung dari tanggal CETAK; kini dari tanggal ujian
+  terakhir siswa (raportItem.detail[0].tanggal) → cocok dengan periode ujian
+  (contoh: ujian terakhir Juni 2026 → II (DUA) walau dicetak Desember).
+  lib/raport.ts (OpsiRaport.tanggalUjianAkhir + fallback tanggalCetak),
+  hasil-ujian-section.tsx (kirim tanggalUjianAkhir), skrip pratinjau ikut.
+- Verifikasi: preview SEMESTER = II (DUA), TAHUN AJARAN = 2025/2026; PDF A4 =
+  Pages 2, 595.92×842.88 pts, tidak meluber. npm run build ✓.

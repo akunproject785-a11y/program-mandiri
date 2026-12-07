@@ -308,6 +308,7 @@ export default function HasilUjianSection() {
       musyrif: data?.musyrifNama ?? '',
       ta: data?.tahunAjaran ?? '',
       tanggalCetak: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      tanggalUjianAkhir: raportItem.detail?.[0]?.tanggal || '',
       rows: rowsTp(raportItem),
       rataTotal: raportItem.rataNilai,
       catatan: catatanForm,

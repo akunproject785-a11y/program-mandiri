@@ -54,6 +54,7 @@ const html = htmlRaportBaru({
   musyrif: 'Ust. Salma Asma Labibah',
   ta: '2025/2026',
   tanggalCetak: '2026-06-17',
+  tanggalUjianAkhir: '2026-06-17',
   rows,
   rataTotal: rata,
   catatan:

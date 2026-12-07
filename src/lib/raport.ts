@@ -106,6 +106,8 @@ type OpsiRaport = {
   logo: string | null
   /** Gambar watermark besar di tengah cover (logo lembaga); fallback ke logo. */
   watermark: string | null
+  /** Tanggal ujian terakhir siswa (ISO) — dasar penentuan SEMESTER di raport. */
+  tanggalUjianAkhir?: string
 }
 
 function kopInstansi(o: OpsiRaport): string {
@@ -130,7 +132,8 @@ function kopInstansi(o: OpsiRaport): string {
 export function htmlRaportBaru(o: OpsiRaport): string {
   const rata = o.rataTotal
   const predikatRata = predikatDari(rata).toUpperCase()
-  const semester = semesterDari(o.tanggalCetak)
+  // Semester mengikuti tanggal ujian terakhir siswa (data), bukan tanggal cetak.
+  const semester = semesterDari(o.tanggalUjianAkhir || o.tanggalCetak)
 
   const barisTabel = o.rows
     .map(
