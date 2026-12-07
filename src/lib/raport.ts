@@ -183,8 +183,9 @@ export function htmlRaportBaru(o: OpsiRaport): string {
   .ttd .garis { margin: 48px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 200px; text-align: center; }
   .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 7px 30px; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
   .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 20px; line-height: 1.55; }
-  .cover-watermark { position: absolute; top: 78mm; left: 0; right: 0; text-align: center; }
-  .cover-watermark img { width: 55%; opacity: .22; }
+  /* Watermark tepat di tengah halaman (vertikal + horizontal), ukuran besar. */
+  .cover-watermark { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
+  .cover-watermark img { width: 70%; opacity: .22; }
   /* Identitas cover: blok dibatasi lebar 156mm lalu diteruskan ke tengah halaman. */
   .cover-identitas { position: absolute; bottom: 10mm; left: 0; right: 0; margin: 0 auto; width: 156mm; }
   .cover-identitas td { padding: 8px 0; font-size: 16px; }

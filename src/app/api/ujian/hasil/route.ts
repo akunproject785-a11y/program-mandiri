@@ -11,6 +11,8 @@ const ujianInclude = {
       nama: true,
       nis: true,
       kelas: true,
+      /** Program kelas siswa (utama) + program halaqoh (fallback). */
+      program: { select: { nama: true } },
       halaqoh: { select: { nama: true, program: { select: { nama: true } } } },
     },
   },
@@ -30,7 +32,7 @@ function mapUjian(u: UjianWithRelasi) {
     halaqohNama: u.siswa?.halaqoh?.nama ?? null,
     nis: u.siswa?.nis ?? '',
     kelas: u.siswa?.kelas ?? '',
-    program: u.siswa?.halaqoh?.program?.nama ?? '',
+    program: u.siswa?.program?.nama ?? u.siswa?.halaqoh?.program?.nama ?? '',
     tanggal: u.tanggal,
     jenis: u.jenis,
     bab: u.bab,

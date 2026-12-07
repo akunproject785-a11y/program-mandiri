@@ -778,3 +778,14 @@ Agent: Z.ai (main)
 - Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; kedua halaman tidak meluber;
   visual cover — logo lembaga tampak pucat elegan di tengah cover.
   npm run build ✓.
+
+Task ID: 61 — watermark center besar + program cover dinamis per siswa
+Agent: Z.ai (main)
+- lib/raport.ts: .cover-watermark top 50% + translateY(-50%) (tepat tengah
+  halaman), img width 55%→70%.
+- API /api/ujian/hasil: select siswa.program; mapUjian program =
+  siswa.program.nama ?? halaqoh.program.nama (kotak kanan-atas cover kini
+  mengikuti program kelas siswa, bukan selalu program halaqoh).
+- Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; kedua halaman tidak meluber;
+  visual cover — logo besar di tengah, tidak menabrak judul & identitas.
+  npm run build ✓.
