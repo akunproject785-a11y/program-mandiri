@@ -164,6 +164,8 @@ export default function HasilUjianSection() {
   // Pengaturan raport (catatan per siswa + kop instansi + tanda tangan).
   const [cfg, setCfg] = useState<RaportConfig | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  // Watermark cover raport (logo lembaga, public/images/watermark-raport.png).
+  const [watermarkUrl, setWatermarkUrl] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -217,6 +219,24 @@ export default function HasilUjianSection() {
           })
       )
       .then((v) => v && setLogoUrl(v))
+      .catch(() => {})
+  }, [])
+
+  // Watermark cover raport (logo lembaga yang diunggah pengguna).
+  useEffect(() => {
+    fetch('/images/watermark-raport.png')
+      .then((r) => (r.ok ? r.blob() : null))
+      .then(
+        (b) =>
+          b &&
+          new Promise<string | null>((res) => {
+            const rd = new FileReader()
+            rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
+            rd.onerror = () => res(null)
+            rd.readAsDataURL(b)
+          })
+      )
+      .then((v) => v && setWatermarkUrl(v))
       .catch(() => {})
   }, [])
 
@@ -299,9 +319,10 @@ export default function HasilUjianSection() {
       kopProgram: formKop.kopProgram,
       kopAlamat: formKop.kopAlamat,
       logo: logoUrl,
+      watermark: watermarkUrl,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [raportItem, catatanForm, formKop, logoUrl, data])
+  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, data])
 
   const urlRaport = useMemo(
     () => (htmlRaportLive ? URL.createObjectURL(new Blob([htmlRaportLive], { type: 'text/html' })) : ''),

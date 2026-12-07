@@ -765,3 +765,16 @@ Agent: Z.ai (main)
 - Verifikasi: scrollHeight tiap .page = clientHeight 1123px (tidak meluber);
   PDF A4 = Pages 2, 595.92×842.88 pts; visual hal 1 (identitas center, font
   besar) & hal 2 (penuh rapi, TTD Ketua tetap paling bawah). Build ✓.
+
+Task ID: 60 — watermark cover raport diganti logo upload pengguna
+Agent: Z.ai (main)
+- Upload "WhatsApp Image …jpeg" (logo OEMAH PECINTA QUR'AN, 1600×1077) → latar
+  putih dibuang (alpha) + resize 900×606 → public/images/watermark-raport.png
+  (163 KB).
+- lib/raport.ts: OpsiRaport.watermark (data URI); cover-watermark memakai
+  watermark ?? logo (fallback). UI: fetch /images/watermark-raport.png →
+  state watermarkUrl → dikirim ke htmlRaportBaru. Skrip pratinjau ikut memakai
+  watermark baru.
+- Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; kedua halaman tidak meluber;
+  visual cover — logo lembaga tampak pucat elegan di tengah cover.
+  npm run build ✓.

@@ -31,8 +31,9 @@ console.log('formatNilai2(85.62666) =', formatNilai2(85.62666666666667)) // 85,6
 console.log('semester(2026-12-07) =', semesterDari('2026-12-07')) // I (SATU)
 console.log('semester(2026-03-01) =', semesterDari('2026-03-01')) // II (DUA)
 
-// ---- Logo aplikasi sebagai data URI ----
+// ---- Logo aplikasi + watermark lembaga (logo upload pengguna) sebagai data URI ----
 const logo = 'data:image/png;base64,' + readFileSync('public/logo.png').toString('base64')
+const watermark = 'data:image/png;base64,' + readFileSync('public/images/watermark-raport.png').toString('base64')
 
 // ---- Data sintetis (meniru contoh PDF pengguna) ----
 const rows = [
@@ -65,6 +66,7 @@ const html = htmlRaportBaru({
   kopProgram: "Program Qur'an",
   kopAlamat: 'Nglawu RT.03 RW.02 Telukan, Grogol, Sukoharjo. Kodepos: 57552. Telp. 0271-78910',
   logo,
+  watermark,
 })
 
 writeFileSync('/home/z/my-project/download/preview-raport-format.html', html)

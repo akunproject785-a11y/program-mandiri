@@ -104,6 +104,8 @@ type OpsiRaport = {
   kopProgram: string
   kopAlamat: string
   logo: string | null
+  /** Gambar watermark besar di tengah cover (logo lembaga); fallback ke logo. */
+  watermark: string | null
 }
 
 function kopInstansi(o: OpsiRaport): string {
@@ -199,7 +201,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
     <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
   </tr></table>
   <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>
-  <div class="cover-watermark">${o.logo ? `<img src="${o.logo}" alt="" />` : ''}</div>
+  <div class="cover-watermark">${o.watermark || o.logo ? `<img src="${o.watermark || o.logo}" alt="" />` : ''}</div>
   <table class="cover-identitas" style="border:none">
     <tr><td class="lbl">NAMA SISWA</td><td class="titik">:</td><td class="val">${esc(o.nama)}</td></tr>
     <tr><td class="lbl">NOMOR INDUK</td><td class="titik">:</td><td class="val">${esc(o.nis || '-')}</td></tr>
