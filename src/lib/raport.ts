@@ -166,6 +166,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
   .identitas { margin-bottom: 10px; font-size: 12px; }
   .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
   .identitas .lbl { width: 105px; }
+  .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; }
   .tabel-utama th { text-align: center; font-size: 11.5px; padding: 4px 6px; }
   .tabel-utama td { font-size: 11.5px; padding: 5px 7px; }
   .bawah-raport { margin-top: 10px; page-break-inside: avoid; }
@@ -263,7 +264,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
         Wali Murid
         <div class="garis" style="margin-top:80px">&nbsp;</div>
       </td>
-      <td style="width:34%;vertical-align:bottom;text-align:center">
+      <td style="width:34%;vertical-align:bottom;text-align:center;padding-top:56px">
         Mengetahui,<br/>Ketua Program Qur'an
         <div class="garis">${esc(o.ketuaNama || '\u00a0')}</div>
         <div style="font-size:11.5px">NIP. ${esc(o.ketuaNip || '-')}</div>

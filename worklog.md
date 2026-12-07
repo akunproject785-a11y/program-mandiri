@@ -741,3 +741,14 @@ Agent: Z.ai (main)
   halaman 2 (isi utuh + TTD) — rapi, tanpa halaman ketiga. npm run build ✓.
 - File pratinjau: download/preview-raport-format.html; PDF uji /tmp (bukan
   deliverable).
+
+Task ID: 58 — border tabel nilai + TTD Ketua Program lebih ke bawah
+Agent: Z.ai (main)
+- lib/raport.ts: (1) .tabel-utama th/td diberi border 1.2px #333 (tabel nilai
+  bergaris penuh termasuk baris NILAI RATA-RATA, sesuai contoh PDF);
+  (2) sel TTD tengah (Mengetahui, Ketua Program Qur'an) diberi padding-top 56px
+  + vertical-align bottom → garis & nama Ketua Program kini lebih rendah dari
+  TTD Musyrif/Wali Murid, mengikuti contoh raport min.pdf.
+- Verifikasi: PDF A4 = Pages 2, 595.92×842.88 pts; visual halaman 2 — tabel
+  berborder penuh, TTD Ketua lebih bawah, konten tetap muat 1 halaman.
+  npm run build ✓.
