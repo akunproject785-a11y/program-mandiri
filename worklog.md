@@ -880,3 +880,15 @@ Agent: Z.ai (main)
 - Uji pratinjau: 2 baris TP mentah → otomatis "Siswa dapat ..."; 2 baris berawalan
   → tidak dobel. Deskripsi tetap benar.
 - SS: download/ss-header-rapih.png & ss-raport-kompetensi-siswa-dapat.png.
+
+Task ID: 69 — hapus pengaturan kop di dashboard; ketua program permanen
+Agent: Z.ai (main)
+- Dialog raport (hasil-ujian-section.tsx): toggle "Tampilkan pengaturan kop &
+  tanda tangan" + panel inputnya (kota, ketuaNama, ketuaNip, kopProgram, kop1,
+  kop2, kopAlamat) dihapus; catatan per siswa + tombol Simpan/Cetak tetap.
+  State bukaSetelan & import Settings2 ikut dibuang.
+- Ketua Program Qur'an dipermanenkan: konstanta modul KETUA_PROGRAM =
+  { nama: 'Ust. M. Ridwan S., M.Pd.', nip: '-' } — dipakai render raport
+  (ketuaNama/ketuaNip) terlepas dari config DB.
+- Kop ramping + kolom KOMPETENSI "Siswa dapat "+TP (task 68) sudah ter-commit
+  a1aa397; task ini menambah penghapusan panel + permanen ketua.

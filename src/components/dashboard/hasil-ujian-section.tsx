@@ -9,7 +9,7 @@
  * Cetak memakai Dialog preview (iframe) lalu window.print() — tanpa file server.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Printer, RotateCcw, Save, Settings2 } from 'lucide-react'
+import { Award, Printer, RotateCcw, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
@@ -40,6 +40,9 @@ import { EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/
 const JUMLAH_SERTIFIKAT = 3
 
 /** Konfigurasi raport kosong — dipakai bila GET pengaturan belum tersedia. */
+// Identitas Ketua Program Qur'an dipermanenkan (tak lagi diatur admin).
+const KETUA_PROGRAM = { nama: 'Ust. M. Ridwan S., M.Pd.', nip: '-' }
+
 const CFG_KOSONG: RaportConfig = {
   catatan: {},
   kota: '',
@@ -200,7 +203,6 @@ export default function HasilUjianSection() {
     kopProgram: '',
     kopAlamat: '',
   })
-  const [bukaSetelan, setBukaSetelan] = useState(false)
   const [setelanLoading, setSetelanLoading] = useState(false)
   const iframeRaportRef = useRef<HTMLIFrameElement>(null)
 
@@ -324,8 +326,8 @@ export default function HasilUjianSection() {
       rataTotal: raportItem.rataNilai,
       catatan: catatanForm,
       kota: formKop.kota,
-      ketuaNama: formKop.ketuaNama,
-      ketuaNip: formKop.ketuaNip,
+      ketuaNama: KETUA_PROGRAM.nama,
+      ketuaNip: KETUA_PROGRAM.nip,
       kop1: formKop.kop1,
       kop2: formKop.kop2,
       kopProgram: formKop.kopProgram,
@@ -542,44 +544,7 @@ export default function HasilUjianSection() {
                 onChange={(e) => setCatatanForm(e.target.value)}
                 placeholder="mis. Hafalan ananda sudah lumayan bagus, tetap jaga muroja'ah di rumah. Baarakallahu Fiik."
               />
-            </div>
-            <button
-              type="button"
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:underline"
-              onClick={() => setBukaSetelan((v) => !v)}
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              {bukaSetelan ? 'Sembunyikan' : 'Tampilkan'} pengaturan kop &amp; tanda tangan
-            </button>
-            {bukaSetelan ? (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ['kota', 'Kota (tanda tangan)', 'mis. Sukoharjo'],
-                    ['ketuaNama', 'Nama Ketua Program', 'mis. Ust. M. Ridwan S., M.Pd.'],
-                    ['ketuaNip', 'NIP Ketua Program', 'mis. 12345 atau -'],
-                    ['kopProgram', 'Nama program (kop)', "mis. Program Qur'an"],
-                    ['kop1', 'Kop baris 1 (instansi)', 'mis. Kantor Kementerian Agama Kota …'],
-                    ['kop2', 'Kop baris 2 (instansi)', 'mis. Madrasah Ibtidiyah Negeri (MIN) 6 …'],
-                    ['kopAlamat', 'Alamat (kop)', 'mis. Nglawu RT.03 RW.02 …'],
-                  ] as const
-                ).map(([k, lbl, ph]) => (
-                  <div key={k} className="space-y-1">
-                    <label className="text-xs text-muted-foreground">{lbl}</label>
-                    <Input
-                      value={formKop[k]}
-                      onChange={(e) => setFormKop((p) => ({ ...p, [k]: e.target.value }))}
-                      placeholder={ph}
-                    />
-                  </div>
-                ))}
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Pengaturan kop &amp; tanda tangan bersifat global (dipakai semua raport); catatan
-                  disimpan per siswa pada tahun ajaran aktif.
-                </p>
-              </div>
-            ) : null}
-          </div>
+            </div>          </div>
           <iframe
             ref={iframeRaportRef}
             title="Pratinjau raport"
