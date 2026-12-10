@@ -395,6 +395,8 @@ export interface UjianMusyrifData {
   aktif: boolean
   /** Tahun ajaran aktif untuk data ujian ('' = belum diatur admin). */
   tahunAjaran: string
+  /** Semester TA aktif yang dipilih admin saat publikasi (1 = ganjil, 2 = genap). */
+  semester: number | null
   items: UjianItem[]
   /** Roster siswa halaqoh binaan (untuk form input). */
   siswa: UjianSiswaOpsi[]
@@ -444,6 +446,8 @@ export interface HasilUjianData {
   aktif: boolean
   /** Tahun ajaran aktif untuk data ujian ('' = belum ada yang aktif). */
   tahunAjaran: string
+  /** Semester TA aktif yang dipilih admin saat publikasi — kolom SEMESTER raport. */
+  semester: number | null
   musyrifNama: string
   /** Terurut nilai tertinggi; 3 teratas layak mencetak sertifikat. */
   items: HasilUjianItem[]
@@ -456,6 +460,8 @@ export interface TahunAjaranItem {
   label: string
   /** Tahun ajaran yang sedang aktif (tepat satu). */
   aktif: boolean
+  /** Semester yang dipilih admin saat publikasi (1 = ganjil, 2 = genap; null = belum). */
+  semester: number | null
   /** Jumlah ujian yang memakai tahun ajaran ini. */
   jumlahUjian: number
   /** Jumlah TP yang memakai tahun ajaran ini. */

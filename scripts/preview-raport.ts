@@ -53,6 +53,7 @@ const html = htmlRaportBaru({
   halaqoh: 'Halaqoh Khadijah',
   musyrif: 'Ust. Salma Asma Labibah',
   ta: '2025/2026',
+  semesterTa: 2,
   tanggalCetak: '2026-06-17',
   tanggalUjianAkhir: '2026-06-17',
   rows,

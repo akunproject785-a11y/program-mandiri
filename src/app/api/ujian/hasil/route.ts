@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
-import { bacaTahunAjaran, bacaUjianAktif } from '../../_lib/ujian'
+import { bacaTaAktif, bacaUjianAktif } from '../../_lib/ujian'
 import type { Prisma } from '@prisma/client'
 
 /** Include data relasi untuk pemetaan detail ujian (sama dengan /api/ujian/musyrif). */
@@ -58,13 +58,20 @@ export async function GET() {
       return NextResponse.json({ error: 'Hanya musyrif yang dapat mengakses Hasil Ujian' }, { status: 403 })
     }
     const musyrifId = auth.user.musyrifId
-    const [aktif, tahunAjaran, musyrif] = await Promise.all([
+    const [aktif, taAktif, musyrif] = await Promise.all([
       bacaUjianAktif(),
-      bacaTahunAjaran(),
+      bacaTaAktif(),
       db.musyrif.findUnique({ where: { id: musyrifId }, select: { namaLengkap: true } }),
     ])
+    const tahunAjaran = taAktif?.label ?? ''
     if (!aktif || !tahunAjaran) {
-      return NextResponse.json({ aktif, tahunAjaran, musyrifNama: musyrif?.namaLengkap ?? '', items: [] })
+      return NextResponse.json({
+        aktif,
+        tahunAjaran,
+        semester: taAktif?.semester ?? null,
+        musyrifNama: musyrif?.namaLengkap ?? '',
+        items: [],
+      })
     }
 
     const rows = await db.ujian.findMany({
@@ -120,7 +127,13 @@ export async function GET() {
       }))
       .sort((a, b) => b.rataNilai - a.rataNilai || a.siswaNama.localeCompare(b.siswaNama))
 
-    return NextResponse.json({ aktif, tahunAjaran, musyrifNama: musyrif?.namaLengkap ?? '', items })
+    return NextResponse.json({
+      aktif,
+      tahunAjaran,
+      semester: taAktif?.semester ?? null,
+      musyrifNama: musyrif?.namaLengkap ?? '',
+      items,
+    })
   } catch (e) {
     console.error('[ujian/hasil GET]', e)
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })

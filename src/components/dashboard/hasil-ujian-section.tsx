@@ -307,6 +307,7 @@ export default function HasilUjianSection() {
       halaqoh: raportItem.halaqohNama,
       musyrif: data?.musyrifNama ?? '',
       ta: data?.tahunAjaran ?? '',
+      semesterTa: data?.semester ?? null,
       tanggalCetak: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
       tanggalUjianAkhir: raportItem.detail?.[0]?.tanggal || '',
       rows: rowsTp(raportItem),
@@ -322,7 +323,6 @@ export default function HasilUjianSection() {
       logo: logoUrl,
       watermark: watermarkUrl,
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, data])
 
   const urlRaport = useMemo(

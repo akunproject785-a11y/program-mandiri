@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
 import { getHalaqohIdsForMusyrif } from '../../_lib/shared'
-import { bacaUjianAktif, bacaTahunAjaran, mapUjian, MIN_TP_UJIAN, ujianInclude } from '../../_lib/ujian'
+import { bacaUjianAktif, bacaTaAktif, bacaTahunAjaran, mapUjian, MIN_TP_UJIAN, ujianInclude } from '../../_lib/ujian'
 import { isTanggalValid } from '../../absensi/_lib'
 import { TIPE_LABEL, type TipeInputan } from '@/lib/types'
 
@@ -20,7 +20,8 @@ export async function GET() {
     }
     const musyrifId = auth.user.musyrifId
     const scopeIds = await getHalaqohIdsForMusyrif(musyrifId)
-    const tahunAjaran = await bacaTahunAjaran()
+    const taAktif = await bacaTaAktif()
+    const tahunAjaran = taAktif?.label ?? ''
 
     const [aktif, items, siswaRows, tpRows] = await Promise.all([
       bacaUjianAktif(),
@@ -110,6 +111,8 @@ export async function GET() {
     return NextResponse.json({
       aktif,
       tahunAjaran,
+      /** Semester TA aktif yang dipilih admin saat publikasi (1 = ganjil, 2 = genap). */
+      semester: taAktif?.semester ?? null,
       items: items.map(mapUjian),
       siswa: siswaRows.map((s) => ({
         id: s.id,

@@ -53,3 +53,17 @@ export async function bacaTahunAjaran(): Promise<string> {
   })
   return row?.label ?? ''
 }
+
+/**
+ * Baca tahun ajaran aktif BESERTA semester yang dipilih admin saat
+ * mempublikasikan (1 = ganjil, 2 = genap; null = belum diatur). Dipakai GET
+ * musyrif & hasil untuk mengisi kolom SEMESTER pada raport siswa.
+ */
+export async function bacaTaAktif(): Promise<{ label: string; semester: number | null } | null> {
+  const row = await db.tahunAjaran.findFirst({
+    where: { aktif: true },
+    orderBy: { createdAt: 'asc' },
+    select: { label: true, semester: true },
+  })
+  return row ?? null
+}

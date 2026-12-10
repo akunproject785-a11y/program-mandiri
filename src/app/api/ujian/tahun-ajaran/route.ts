@@ -16,7 +16,7 @@ async function daftarTahunAjaran() {
         db.ujian.count({ where: { tahunAjaran: t.label } }),
         db.tpUjian.count({ where: { tahunAjaran: t.label } }),
       ])
-      return { id: t.id, label: t.label, aktif: t.aktif, jumlahUjian, jumlahTp }
+      return { id: t.id, label: t.label, aktif: t.aktif, semester: t.semester, jumlahUjian, jumlahTp }
     })
   )
 }
@@ -46,10 +46,15 @@ export async function POST(request: Request) {
     const auth = await requireAdmin()
     if (auth.response) return auth.response
 
-    const body = (await request.json().catch(() => null)) as { label?: string } | null
+    const body = (await request.json().catch(() => null)) as { label?: string; semester?: number | null } | null
     const label = body?.label?.trim().slice(0, MAX_PANJANG_LABEL)
     if (!label) {
       return NextResponse.json({ error: 'Isi label tahun ajaran (mis. "2027/2028")' }, { status: 400 })
+    }
+    // Semester opsional saat menambah (1 = ganjil, 2 = genap) — tampil di raport siswa.
+    const semester = body?.semester
+    if (semester !== undefined && semester !== null && semester !== 1 && semester !== 2) {
+      return NextResponse.json({ error: 'Semester harus 1 (ganjil) atau 2 (genap)' }, { status: 400 })
     }
 
     const sudah = await db.tahunAjaran.findUnique({ where: { label } })
@@ -59,7 +64,9 @@ export async function POST(request: Request) {
 
     // Entri pertama otomatis aktif bila belum ada yang aktif.
     const adaAktif = await db.tahunAjaran.findFirst({ where: { aktif: true } })
-    await db.tahunAjaran.create({ data: { label, aktif: !adaAktif } })
+    await db.tahunAjaran.create({
+      data: { label, aktif: !adaAktif, semester: semester ?? null },
+    })
 
     return NextResponse.json({ items: await daftarTahunAjaran() }, { status: 201 })
   } catch (e) {

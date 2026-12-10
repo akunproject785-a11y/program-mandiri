@@ -204,6 +204,9 @@ model TahunAjaran {
   label     String   @unique
   /** Penanda tahun ajaran aktif (tepat satu) yang dipakai input & rekap ujian. */
   aktif     Boolean  @default(false)
+  /** Semester yang dipilih admin saat mempublikasikan (1 = ganjil, 2 = genap);
+   *  null = belum diatur — raport menghitung semester dari tanggal ujian. */
+  semester  Int?
   createdAt DateTime @default(now())
 }
 

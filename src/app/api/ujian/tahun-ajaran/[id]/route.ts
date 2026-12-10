@@ -9,7 +9,7 @@ import { KEY_UJIAN_AKTIF } from '../../../_lib/ujian'
  * digunakan berpindah ke tahun ajaran ini — data tahun ajaran lain tetap
  * tersimpan dan dapat diaktifkan kembali.
  */
-export async function PATCH(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin()
     if (auth.response) return auth.response
@@ -20,12 +20,22 @@ export async function PATCH(_request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'Tahun ajaran tidak ditemukan' }, { status: 404 })
     }
 
+    // Semester opsional saat publikasi (1 = ganjil, 2 = genap) — dipakai raport siswa.
+    const body = (await request.json().catch(() => null)) as { semester?: number | null } | null
+    const semester = body?.semester
+    if (semester !== undefined && semester !== null && semester !== 1 && semester !== 2) {
+      return NextResponse.json({ error: 'Semester harus 1 (ganjil) atau 2 (genap)' }, { status: 400 })
+    }
+
     await db.$transaction([
       db.tahunAjaran.updateMany({ data: { aktif: false } }),
-      db.tahunAjaran.update({ where: { id }, data: { aktif: true } }),
+      db.tahunAjaran.update({
+        where: { id },
+        data: { aktif: true, ...(semester !== undefined ? { semester } : {}) },
+      }),
     ])
 
-    return NextResponse.json({ ok: true, labelAktif: target.label })
+    return NextResponse.json({ ok: true, labelAktif: target.label, semester: semester ?? target.semester })
   } catch (e) {
     console.error('[ujian/tahun-ajaran PATCH]', e)
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })

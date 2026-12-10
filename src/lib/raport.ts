@@ -108,6 +108,8 @@ type OpsiRaport = {
   watermark: string | null
   /** Tanggal ujian terakhir siswa (ISO) — dasar penentuan SEMESTER di raport. */
   tanggalUjianAkhir?: string
+  /** Semester TA aktif dari pilihan admin saat publikasi (1 = ganjil, 2 = genap); null = hitung dari tanggal. */
+  semesterTa?: number | null
 }
 
 function kopInstansi(o: OpsiRaport): string {
@@ -132,8 +134,14 @@ function kopInstansi(o: OpsiRaport): string {
 export function htmlRaportBaru(o: OpsiRaport): string {
   const rata = o.rataTotal
   const predikatRata = predikatDari(rata).toUpperCase()
-  // Semester mengikuti tanggal ujian terakhir siswa (data), bukan tanggal cetak.
-  const semester = semesterDari(o.tanggalUjianAkhir || o.tanggalCetak)
+  // Semester: pilihan admin saat publikasi TA aktif (semesterTa) — fallback ke
+  // tanggal ujian terakhir siswa (data), lalu tanggal cetak.
+  const semester =
+    o.semesterTa === 1
+      ? 'I (SATU)'
+      : o.semesterTa === 2
+        ? 'II (DUA)'
+        : semesterDari(o.tanggalUjianAkhir || o.tanggalCetak)
 
   const barisTabel = o.rows
     .map(

@@ -57,6 +57,11 @@ export default function UjianSection() {
   const [taBaru, setTaBaru] = useState('')
   const [taLoading, setTaLoading] = useState(false)
   const [hapusTa, setHapusTa] = useState<TahunAjaranItem | null>(null)
+  // Dialog publikasi tahun ajaran: pilih Semester 1 (ganjil) / 2 (genap) —
+  // tersimpan pada TA dan tampil di kolom SEMESTER raport siswa.
+  const [publikasiTa, setPublikasiTa] = useState<TahunAjaranItem | null>(null)
+  const [pilihSemester, setPilihSemester] = useState<1 | 2>(1)
+  const [publikasiLoading, setPublikasiLoading] = useState(false)
   const [rekap, setRekap] = useState<UjianRekapMusyrif[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -149,18 +154,42 @@ export default function UjianSection() {
     }
   }
 
-  const aktifkanTa = async (t: TahunAjaranItem) => {
+  /** Buka dialog publikasi: pilih semester sebelum TA diaktifkan/diperbarui. */
+  const bukaPublikasi = (t: TahunAjaranItem) => {
+    setPilihSemester(t.semester === 2 ? 2 : 1)
+    setPublikasiTa(t)
+  }
+
+  /** Publikasikan (aktifkan) TA + simpan semester pilihan; TA aktif: ubah semester saja. */
+  const simpanPublikasi = async () => {
+    if (!publikasiTa) return
+    const t = publikasiTa
+    setPublikasiLoading(true)
     try {
-      await api(`/api/ujian/tahun-ajaran/${t.id}`, { method: 'PATCH' })
-      setDaftarTa((prev) => prev.map((x) => ({ ...x, aktif: x.id === t.id })))
-      setTa(t.label)
-      toast.success(`Tahun ajaran ${t.label} kini aktif`, {
-        description:
-          'Data yang digunakan berpindah ke tahun ajaran ini — data tahun ajaran lain tetap tersimpan dan dapat diaktifkan kembali.',
+      await api(`/api/ujian/tahun-ajaran/${t.id}`, {
+        method: 'PATCH',
+        body: { semester: pilihSemester },
       })
+      setDaftarTa((prev) =>
+        prev.map((x) =>
+          x.id === t.id ? { ...x, aktif: true, semester: pilihSemester } : { ...x, aktif: false }
+        )
+      )
+      setTa(t.label)
+      toast.success(
+        t.aktif
+          ? `Semester ${pilihSemester} tersimpan untuk ${t.label}`
+          : `Tahun ajaran ${t.label} dipublikasikan`,
+        {
+          description: `Semester ${pilihSemester} (${pilihSemester === 1 ? 'ganjil' : 'genap'}) kini tampil pada kolom SEMESTER raport siswa.`,
+        }
+      )
+      setPublikasiTa(null)
       muat()
     } catch (err) {
       toast.error((err as Error).message)
+    } finally {
+      setPublikasiLoading(false)
     }
   }
 
@@ -290,16 +319,25 @@ export default function UjianSection() {
                           Aktif
                         </span>
                       ) : null}
+                      {t.semester ? (
+                        <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                          Semester {t.semester} ({t.semester === 1 ? 'Ganjil' : 'Genap'})
+                        </span>
+                      ) : null}
                       <span className="ml-2 text-xs text-muted-foreground tabular-nums">
                         {t.jumlahUjian} ujian • {t.jumlahTp} TP
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
-                      {!t.aktif ? (
-                        <Button size="sm" variant="outline" className="h-7" onClick={() => aktifkanTa(t)}>
+                      {t.aktif ? (
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => bukaPublikasi(t)}>
+                          Ubah Semester
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" className="h-7" onClick={() => bukaPublikasi(t)}>
                           Aktifkan
                         </Button>
-                      ) : null}
+                      )}
                       <Button
                         size="icon"
                         variant="ghost"
@@ -354,6 +392,51 @@ export default function UjianSection() {
         confirmText="Hapus"
         onConfirm={konfirmHapusTa}
       />
+
+      {/* Dialog publikasi tahun ajaran — pilih Semester 1/2 (tampil di raport siswa) */}
+      <Dialog open={publikasiTa !== null} onOpenChange={(v) => !v && !publikasiLoading && setPublikasiTa(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {publikasiTa?.aktif ? 'Ubah Semester' : 'Publikasikan Tahun Ajaran'} — {publikasiTa?.label}
+            </DialogTitle>
+            <DialogDescription>
+              Pilih semester yang berjalan. Nilai ini ditampilkan pada kolom SEMESTER raport siswa.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            {[1, 2].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setPilihSemester(n as 1 | 2)}
+                className={`rounded-lg border p-3 text-left transition ${
+                  pilihSemester === n
+                    ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500 dark:bg-emerald-950/40'
+                    : 'hover:bg-muted'
+                }`}
+                aria-pressed={pilihSemester === n}
+              >
+                <p className="text-sm font-semibold">Semester {n}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {n === 1 ? 'Ganjil (Juli–Desember)' : 'Genap (Januari–Juni)'}
+                </p>
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" disabled={publikasiLoading} onClick={() => setPublikasiTa(null)}>
+              Batal
+            </Button>
+            <Button size="sm" disabled={publikasiLoading} onClick={simpanPublikasi}>
+              {publikasiLoading ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : null}
+              {publikasiTa?.aktif ? 'Simpan Semester' : 'Publikasikan'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Statistik */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
