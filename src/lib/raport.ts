@@ -251,7 +251,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
   .cover-watermark { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
   .cover-watermark img { width: 70%; opacity: .22; }
   /* Identitas cover: blok dibatasi lebar 156mm lalu diteruskan ke tengah halaman. */
-  .cover-identitas { position: absolute; bottom: 10mm; left: 0; right: 0; margin: 0 auto; width: 156mm; }
+  .cover-identitas { position: absolute; bottom: 16mm; left: 0; right: 0; margin: 0 auto; width: 156mm; }
   .cover-identitas td { padding: 8px 0; font-size: 16px; }
   .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 52mm; padding: 9px 0; font-size: 15px; letter-spacing: 1.5px; }
   .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; }
@@ -262,7 +262,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
 <!-- ============ HALAMAN 1: COVER ============ -->
 <div class="page cover">
   <table style="border:none"><tr>
-    <td style="border:none;width:150px">${o.logoCover || o.logo ? `<img src="${o.logoCover || o.logo}" alt="Logo" style="width:100px;height:100px;object-fit:contain" />` : ''}</td>
+    <td style="border:none;width:195px">${o.logoCover || o.logo ? `<img src="${o.logoCover || o.logo}" alt="Logo" style="width:190px;height:92px;object-fit:contain" />` : ''}</td>
     <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
   </tr></table>
   <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>

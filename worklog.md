@@ -892,3 +892,11 @@ Agent: Z.ai (main)
   (ketuaNama/ketuaNip) terlepas dari config DB.
 - Kop ramping + kolom KOMPETENSI "Siswa dapat "+TP (task 68) sudah ter-commit
   a1aa397; task ini menambah penghapusan panel + permanen ketua.
+
+Task ID: 70 — logo kiri atas cover diperbesar; identitas siswa dinaikkan
+Agent: Z.ai (main)
+- Cover raport.ts: logo kiri atas 100x100 (kotak) → 190x92 proporsional rasio
+  gabungan 2 logo (362x174 ≈ 2:1), td 150 → 195px; .cover-identitas bottom
+  10mm → 16mm (naik ±6mm).
+- SS: download/ss-cover-logo-besar.png (Playwright @2x) — logo besar penuh,
+  identitas terangkat, watermark & kotak program tak bergeser.
