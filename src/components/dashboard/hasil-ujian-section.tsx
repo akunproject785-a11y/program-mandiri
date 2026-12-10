@@ -85,6 +85,23 @@ function NilaiBadge({ nilai }: { nilai: number }) {
 }
 
 /** Escape teks untuk disisipkan ke HTML cetak. */
+/** Baca file dari public/ sebagai data URI (logo pada dokumen cetak & pratinjau). */
+function bacaDataUri(url: string): Promise<string | null> {
+  return fetch(url)
+    .then((r) => (r.ok ? r.blob() : null))
+    .then(
+      (b) =>
+        b &&
+        new Promise<string | null>((res) => {
+          const rd = new FileReader()
+          rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
+          rd.onerror = () => res(null)
+          rd.readAsDataURL(b)
+        })
+    )
+    .catch(() => null)
+}
+
 function esc(t: string): string {
   return t
     .replace(/&/g, '&amp;')
@@ -166,6 +183,9 @@ export default function HasilUjianSection() {
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   // Watermark cover raport (logo lembaga, public/images/watermark-raport.png).
   const [watermarkUrl, setWatermarkUrl] = useState<string | null>(null)
+  // Logo tambahan header raport: Kemenag (kiri-1) & Oemah Pecinta Qur'an (kanan).
+  const [kopKemenag, setKopKemenag] = useState<string | null>(null)
+  const [kopOemah, setKopOemah] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -204,40 +224,23 @@ export default function HasilUjianSection() {
 
   useEffect(muat, [muat])
 
-  // Logo aplikasi (public/logo.png) dijadikan data URI untuk dokumen cetak.
+  // Logo aplikasi (public/logo.png) + logo kop baru (Kemenag & Oemah) — data URI
+  // agar ikut tercetak pada dokumen raport.
   useEffect(() => {
-    fetch('/logo.png')
-      .then((r) => (r.ok ? r.blob() : null))
-      .then(
-        (b) =>
-          b &&
-          new Promise<string | null>((res) => {
-            const rd = new FileReader()
-            rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
-            rd.onerror = () => res(null)
-            rd.readAsDataURL(b)
-          })
-      )
-      .then((v) => v && setLogoUrl(v))
-      .catch(() => {})
+    Promise.all([
+      bacaDataUri('/logo.png'),
+      bacaDataUri('/images/kop-kemenag.png'),
+      bacaDataUri('/images/kop-oemah.png'),
+    ]).then(([logo, kemenag, oemah]) => {
+      if (logo) setLogoUrl(logo)
+      setKopKemenag(kemenag)
+      setKopOemah(oemah)
+    })
   }, [])
 
   // Watermark cover raport (logo lembaga yang diunggah pengguna).
   useEffect(() => {
-    fetch('/images/watermark-raport.png')
-      .then((r) => (r.ok ? r.blob() : null))
-      .then(
-        (b) =>
-          b &&
-          new Promise<string | null>((res) => {
-            const rd = new FileReader()
-            rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
-            rd.onerror = () => res(null)
-            rd.readAsDataURL(b)
-          })
-      )
-      .then((v) => v && setWatermarkUrl(v))
-      .catch(() => {})
+    bacaDataUri('/images/watermark-raport.png').then((v) => v && setWatermarkUrl(v))
   }, [])
 
   /** Rata-rata nilai per TP (kompetensi) dari seluruh ujian siswa, urut TP. */
@@ -308,6 +311,8 @@ export default function HasilUjianSection() {
       musyrif: data?.musyrifNama ?? '',
       ta: data?.tahunAjaran ?? '',
       semesterTa: data?.semester ?? null,
+      logoKemenag: kopKemenag,
+      logoKanan: kopOemah,
       tanggalCetak: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
       tanggalUjianAkhir: raportItem.detail?.[0]?.tanggal || '',
       rows: rowsTp(raportItem),

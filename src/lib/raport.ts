@@ -110,24 +110,53 @@ type OpsiRaport = {
   tanggalUjianAkhir?: string
   /** Semester TA aktif dari pilihan admin saat publikasi (1 = ganjil, 2 = genap); null = hitung dari tanggal. */
   semesterTa?: number | null
+  /** Logo Kemenag — kiri pertama header (samping logo madrasah); null = hanya logo utama. */
+  logoKemenag?: string | null
+  /** Logo kanan header (Oemah Pecinta Qur'an); null = memakai logo utama di kanan. */
+  logoKanan?: string | null
 }
 
 function kopInstansi(o: OpsiRaport): string {
-  const logo = o.logo
-    ? `<img src="${o.logo}" alt="Logo" style="width:84px;height:84px;object-fit:contain" />`
+  // Header sesuai contoh lembaga: dua logo kiri (Kemenag + madrasah), teks tengah
+  // dengan PROGRAM besar tinta gelap, logo Oemah Pecinta Qur'an di kanan, serta
+  // garis dekoratif berkotak di bawah sisi kiri.
+  const gelap = '#1e1a17'
+  const logoUtama = o.logo
+    ? `<img src="${o.logo}" alt="Logo" style="width:86px;height:86px;object-fit:contain" />`
+    : ''
+  const logoKemenag = o.logoKemenag
+    ? `<img src="${o.logoKemenag}" alt="Logo Kemenag" style="width:78px;height:78px;object-fit:contain" />`
+    : ''
+  const logoKananSrc = o.logoKanan || o.logo
+  const logoKanan = logoKananSrc
+    ? `<img src="${logoKananSrc}" alt="Logo" style="width:124px;height:106px;object-fit:contain" />`
     : ''
   const tengahAda = o.kop1 || o.kop2 || o.kopAlamat
+  const sans = `font-family:'Segoe UI',Arial,Helvetica,sans-serif;`
+  const programStyle = `font-family:'Arial Black','Segoe UI',Arial,sans-serif;font-size:34px;font-weight:900;letter-spacing:1px;color:${gelap};line-height:1.1;margin:2px 0`
   const tengah = tengahAda
-    ? `<div style="font-size:13px;font-weight:bold;letter-spacing:.3px">${esc(o.kop1.toUpperCase())}</div>
-       <div style="font-size:13px;font-weight:bold;letter-spacing:.3px">${esc(o.kop2.toUpperCase())}</div>
-       <div style="font-size:28px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>
-       <div style="font-size:11px;color:#333">${esc(o.kopAlamat)}</div>`
-    : `<div style="font-size:28px;font-weight:bold;letter-spacing:1px;color:#1f7a33">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
-  return `<table style="border:none"><tr>
-    <td style="border:none;width:104px;text-align:center;padding:0">${logo}</td>
-    <td style="border:none;text-align:center;padding:0 4px 6px;border-bottom:3px double #333">${tengah}</td>
-    <td style="border:none;width:104px;text-align:center;padding:0">${logo}</td>
-  </tr></table>`
+    ? `<div style="${sans}font-size:13px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop1.toUpperCase())}</div>
+       <div style="${sans}font-size:13px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop2.toUpperCase())}</div>
+       <div style="${programStyle}">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
+    : `<div style="${programStyle}">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
+  // Alamat memanjang di bawah kop dan sejajar dengan garis dekoratif kiri —
+  // seperti contoh header lembaga.
+  const bawah = tengahAda
+    ? `<div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <div style="position:relative;width:150px;height:11px;flex:none">
+        <div style="position:absolute;left:0;right:14px;top:4px;height:3px;background:${gelap}"></div>
+        <div style="position:absolute;right:0;top:0;width:11px;height:11px;background:${gelap}"></div>
+      </div>
+      <div style="${sans}flex:1;text-align:center;font-size:12.5px;color:#222">${esc(o.kopAlamat)}</div>
+    </div>`
+    : ''
+  return `<table style="border:none;width:100%;border-collapse:collapse"><tr>
+    <td style="border:none;width:196px;text-align:center;padding:0;vertical-align:middle">
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px">${logoKemenag}${logoUtama}</div>
+    </td>
+    <td style="border:none;text-align:center;padding:0 2px;vertical-align:middle">${tengah}</td>
+    <td style="border:none;width:132px;text-align:center;padding:0;vertical-align:middle">${logoKanan}</td>
+  </tr></table>${bawah}`
 }
 
 /** HTML lengkap raport: halaman 1 cover, halaman 2 isi. */

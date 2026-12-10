@@ -820,3 +820,19 @@ Agent: Z.ai (main)
   tombol "Simpan (N) Ujian" disabled bila N=0; peringatan baris parsial.
   Form pilih-siswa single & Textarea/Select tidak dipakai lagi.
 - Verifikasi: eslint 4 file bersih; npm run build ✓.
+
+Task ID: 65 — header raport mengikuti contoh lembaga (screenshot pengguna)
+Agent: Z.ai (main)
+- Kop baru (src/lib/raport.ts kopInstansi): dua logo kiri (Kemenag crop dari
+  screenshot + logo madrasah = public/logo.png), teks tengah sans bold,
+  PROGRAM QUR'AN 34px Arial Black tinta gelap, logo Oemah Pecinta Qur'an kanan,
+  alamat memanjang 1 baris di bawah, garis dekoratif berkotak kiri.
+- Logo hasil crop (analisis profil piksel agar bersih dari artefak):
+  public/images/kop-kemenag.png (y file 115-319) & kop-oemah.png (y 77-336).
+- Live: hasil-ujian-section.tsx baca /logo.png + /images/kop-kemenag.png +
+  /images/kop-oemah.png sebagai data URI (helper bacaDataUri) → OpsiRaport
+  baru logoKemenag & logoKanan (null → fallback logo utama).
+- Skrip pratinjau: teks kop disesuaikan contoh lembaga (KEMENTRIAN, Ibtidaiyah,
+  Telp. 0271-789101); logo data URI 3 sumber.
+- SS verifikasi: download/ss-header-raport-baru.png (elemen .kop-raport via
+  Playwright deviceScaleFactor 2) & ss-raport-halaman-isi.png.

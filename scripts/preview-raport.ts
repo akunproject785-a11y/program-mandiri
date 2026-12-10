@@ -31,9 +31,12 @@ console.log('formatNilai2(85.62666) =', formatNilai2(85.62666666666667)) // 85,6
 console.log('semester(2026-12-07) =', semesterDari('2026-12-07')) // I (SATU)
 console.log('semester(2026-03-01) =', semesterDari('2026-03-01')) // II (DUA)
 
-// ---- Logo aplikasi + watermark lembaga (logo upload pengguna) sebagai data URI ----
+// ---- Logo aplikasi + logo kop baru (Kemenag & Oemah) + watermark lembaga — data URI ----
 const logo = 'data:image/png;base64,' + readFileSync('public/logo.png').toString('base64')
 const watermark = 'data:image/png;base64,' + readFileSync('public/images/watermark-raport.png').toString('base64')
+const logoKemenag =
+  'data:image/png;base64,' + readFileSync('public/images/kop-kemenag.png').toString('base64')
+const logoKanan = 'data:image/png;base64,' + readFileSync('public/images/kop-oemah.png').toString('base64')
 
 // ---- Data sintetis (meniru contoh PDF pengguna) ----
 const rows = [
@@ -63,11 +66,13 @@ const html = htmlRaportBaru({
   kota: 'Sukoharjo',
   ketuaNama: 'Ust. M. Ridwan S., M.Pd.',
   ketuaNip: '-',
-  kop1: 'Kantor Kementerian Agama Kota Sukoharjo',
-  kop2: 'Madrasah Ibtidiyah Negeri (MIN) 6 Sukoharjo',
+  kop1: 'Kantor Kementrian Agama Kota Sukoharjo',
+  kop2: 'Madrasah Ibtidaiyah Negeri (MIN) 6 Sukoharjo',
   kopProgram: "Program Qur'an",
-  kopAlamat: 'Nglawu RT.03 RW.02 Telukan, Grogol, Sukoharjo. Kodepos: 57552. Telp. 0271-78910',
+  kopAlamat: 'Nglawu RT. 03 RW. 02 Telukan, Grogol, Sukoharjo. Kodepos: 57552. Telp. 0271-789101',
   logo,
+  logoKemenag,
+  logoKanan,
   watermark,
 })
 
