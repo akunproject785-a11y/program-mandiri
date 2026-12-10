@@ -2,39 +2,9 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
 import { getHalaqohIdsForMusyrif } from '../../_lib/shared'
-import { bacaUjianAktif, bacaTahunAjaran } from '../../_lib/ujian'
+import { bacaUjianAktif, bacaTahunAjaran, mapUjian, MIN_TP_UJIAN, ujianInclude } from '../../_lib/ujian'
 import { isTanggalValid } from '../../absensi/_lib'
 import { TIPE_LABEL, type TipeInputan } from '@/lib/types'
-import type { Prisma } from '@prisma/client'
-
-/** Include data relasi untuk pemetaan UjianItem (dengan breakdown nilai per TP). */
-const ujianInclude = {
-  siswa: { select: { nama: true, halaqoh: { select: { nama: true } } } },
-  musyrif: { select: { namaLengkap: true } },
-  nilaiTp: { orderBy: { tp: { urutan: 'asc' } }, select: { tpId: true, nilai: true, tp: { select: { teks: true } } } },
-} satisfies Prisma.UjianInclude
-
-type UjianWithRelasi = Prisma.UjianGetPayload<{ include: typeof ujianInclude }>
-
-function mapUjian(u: UjianWithRelasi) {
-  return {
-    id: u.id,
-    musyrifId: u.musyrifId,
-    musyrifNama: u.musyrif?.namaLengkap ?? '',
-    siswaId: u.siswaId,
-    siswaNama: u.siswa?.nama ?? '',
-    halaqohNama: u.siswa?.halaqoh?.nama ?? null,
-    tanggal: u.tanggal,
-    jenis: u.jenis,
-    bab: u.bab,
-    nilai: u.nilai,
-    catatan: u.catatan,
-    nilaiTp: u.nilaiTp.map((n) => ({ tpId: n.tpId, teks: n.tp.teks, nilai: n.nilai })),
-  }
-}
-
-/** Minimal TP tersimpan sebelum musyrif boleh mencatat ujian siswa. */
-export const MIN_TP_UJIAN = 2
 
 /**
  * GET /api/ujian/musyrif — daftar ujian milik musyrif (dengan breakdown per TP)

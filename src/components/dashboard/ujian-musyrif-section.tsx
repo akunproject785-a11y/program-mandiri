@@ -5,12 +5,13 @@
  * 1. Tujuan Pembelajaran (TP): musyrif wajib menyimpan MINIMAL 2 TP sebelum
  *    bisa mencatat ujian siswa. TP tersimpan dapat ditambah, DIUBAH (edit
  *    inline), dan DIHAPUS (hanya bila belum dipakai pada nilai ujian).
- * 2. Catat ujian siswa: muncul setelah syarat TP terpenuhi — pilih siswa +
- *    input NILAI PER TP (berdasarkan TP yang diinput musyrif); nilai ujian
- *    disimpan sebagai rata-rata nilai per TP.
+ * 2. Catat ujian siswa: muncul setelah syarat TP terpenuhi — TABEL LIST SEMUA
+ *    siswa halaqoh dengan kolom nilai per TP (tanpa memilih siswa satu per
+ *    satu); baris yang dibiarkan kosong dilewati dan sisanya disimpan
+ *    sekaligus (endpoint batch). Nilai ujian = rata-rata nilai per TP.
  * Menu ini hanya aktif bila admin mengaktifkannya (Setting 'ujian_musyrif_aktif').
  */
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import {
   BellRing,
   BookOpenCheck,
@@ -31,18 +32,10 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, hariFromTanggal, labelTahunAjaran } from '@/lib/format'
-import type { TpTipeSama, UjianItem, UjianMusyrifData, UjianSiswaOpsi } from '@/lib/types'
+import type { TpTipeSama, UjianItem, UjianMusyrifData } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { ConfirmDialog, EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/ui-helpers'
 
 function NilaiUjianBadge({ nilai }: { nilai: number }) {
@@ -84,13 +77,14 @@ export default function UjianMusyrifSection() {
   // Menyalin TP dari musyrif lain (id sumber yang sedang diproses).
   const [salinLoading, setSalinLoading] = useState<string | null>(null)
 
-  // ---- Tahap 2: ujian siswa (muncul bila tp.length >= 2) ----
-  const [siswaId, setSiswaId] = useState('')
+  // ---- Tahap 2: ujian siswa dalam bentuk LIST seluruh siswa halaqoh ----
+  // nilaiList[siswaId][tpId] = input nilai (string kosong = belum diisi);
+  // baris siswa yang tidak diisi satu pun TP dilewati saat menyimpan.
   const [tanggal, setTanggal] = useState(hariIniWib())
   const [jenis, setJenis] = useState('')
   const [bab, setBab] = useState('')
-  const [nilaiTp, setNilaiTp] = useState<Record<string, string>>({})
-  const [catatan, setCatatan] = useState('')
+  const [nilaiList, setNilaiList] = useState<Record<string, Record<string, string>>>({})
+  const [catatanList, setCatatanList] = useState<Record<string, string>>({})
   const [submitLoading, setSubmitLoading] = useState(false)
 
   const [bukaId, setBukaId] = useState<string | null>(null)
@@ -118,10 +112,29 @@ export default function UjianMusyrifSection() {
   const tpTersimpan = data?.tp ?? []
   const gateTerbuka = tpTersimpan.length >= 2
 
-  const siswaTerpilih: UjianSiswaOpsi | undefined = useMemo(
-    () => data?.siswa.find((s) => s.id === siswaId),
-    [data, siswaId]
-  )
+  // ---- Nilai per baris (siswa) pada tabel list ----
+  const ubahNilai = (id: string, tpId: string, v: string) =>
+    setNilaiList((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [tpId]: v } }))
+
+  /** Rata-rata nilai baris bila SEMUA TP terisi angka bulat 0–100 valid; null bila belum. */
+  const rataBaris = (id: string): number | null => {
+    const m = nilaiList[id] ?? {}
+    const vals = tpTersimpan.map((t) => Number(m[t.id]))
+    if (vals.length === 0 || vals.some((v) => !Number.isInteger(v) || v < 0 || v > 100)) return null
+    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)
+  }
+
+  /** Nama siswa yang barisnya SEBAGIAN TP terisi — harus dilengkapi atau dikosongkan. */
+  const barisParsial = (data?.siswa ?? [])
+    .filter((s) => {
+      const m = nilaiList[s.id] ?? {}
+      const isi = tpTersimpan.filter((t) => (m[t.id] ?? '').trim() !== '')
+      return isi.length > 0 && isi.length < tpTersimpan.length
+    })
+    .map((s) => s.nama)
+
+  /** Jumlah siswa yang barisnya lengkap dan siap disimpan. */
+  const jumlahSiap = (data?.siswa ?? []).filter((s) => rataBaris(s.id) !== null).length
 
   // ---- Aksi TP ----
   const simpanTp = async () => {
@@ -239,35 +252,45 @@ export default function UjianMusyrifSection() {
     }
   }
 
-  // ---- Aksi ujian siswa ----
+  // ---- Simpan SELURUH baris lengkap sekaligus (endpoint batch) ----
   const submit = async () => {
     if (!gateTerbuka) return
-    if (!siswaId) {
-      toast.error('Pilih siswa terlebih dahulu')
-      return
-    }
     if (!jenis.trim()) {
       toast.error('Jenis ujian wajib diisi')
       return
     }
-    const nilaiKirim = tpTersimpan.map((t) => ({ tpId: t.id, nilai: Number(nilaiTp[t.id]) }))
-    if (nilaiKirim.some((n) => !Number.isInteger(n.nilai) || n.nilai < 0 || n.nilai > 100)) {
-      toast.error('Semua nilai TP wajib diisi (angka bulat 0–100)')
+    if (barisParsial.length > 0) {
+      toast.error(`Nilai ${barisParsial.join(', ')} belum lengkap — isi semua TP atau kosongkan barisnya`)
+      return
+    }
+    const rows = (data?.siswa ?? [])
+      .filter((s) => rataBaris(s.id) !== null)
+      .map((s) => ({
+        siswaId: s.id,
+        nilaiTp: tpTersimpan.map((t) => ({ tpId: t.id, nilai: Number(nilaiList[s.id]?.[t.id]) })),
+        catatan: catatanList[s.id]?.trim() || undefined,
+      }))
+    if (rows.length === 0) {
+      toast.error('Isi nilai TP minimal satu siswa terlebih dahulu')
       return
     }
     setSubmitLoading(true)
     try {
-      const { ujian } = await api<{ ujian: UjianItem }>('/api/ujian/musyrif', {
-        method: 'POST',
-        body: { siswaId, tanggal, jenis: jenis.trim(), bab: bab.trim() || undefined, nilaiTp: nilaiKirim, catatan: catatan.trim() || undefined },
+      const { ujian, jumlah } = await api<{ ujian: UjianItem[]; jumlah: number }>(
+        '/api/ujian/musyrif/batch',
+        {
+          method: 'POST',
+          body: { tanggal, jenis: jenis.trim(), bab: bab.trim() || undefined, rows },
+        }
+      )
+      setData((prev) => (prev ? { ...prev, items: [...ujian, ...prev.items] } : prev))
+      toast.success(`${jumlah} ujian siswa tercatat`, {
+        description: `${jenis.trim()} — nilai rata-rata TP tiap siswa dihitung otomatis`,
       })
-      setData((prev) => (prev ? { ...prev, items: [ujian, ...prev.items] } : prev))
-      toast.success(`Ujian ${ujian.siswaNama} tercatat`, { description: `${ujian.jenis} — nilai rata-rata ${ujian.nilai}` })
       setJenis('')
       setBab('')
-      setNilaiTp({})
-      setCatatan('')
-      setSiswaId('')
+      setNilaiList({})
+      setCatatanList({})
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -521,33 +544,26 @@ export default function UjianMusyrifSection() {
       ) : (
         <Card>
           <CardContent className="space-y-4 p-4">
-            <p className="flex items-center gap-2 font-medium">
-              <Plus className="h-4 w-4" /> Catat Ujian Siswa
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 font-medium">
+                <Plus className="h-4 w-4" /> Catat Ujian — Semua Siswa Halaqoh
+              </p>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                {data.siswa.length} siswa
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Isi nilai TP langsung pada tabel di bawah — tanpa memilih siswa satu per satu. Baris
+              yang dibiarkan kosong dilewati; sisanya disimpan sekaligus dengan tanggal, jenis, dan
+              bab yang sama.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Siswa {data.siswa.length === 0 ? '(halaqoh binaan kosong)' : ''}
-                </p>
-                <Select value={siswaId} onValueChange={setSiswaId}>
-                  <SelectTrigger className="w-full" aria-label="Pilih siswa">
-                    <SelectValue placeholder={data.siswa.length === 0 ? 'Tidak ada siswa' : 'Pilih siswa'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.siswa.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.nama} {s.halaqohNama ? `— ${s.halaqohNama}` : ''} ({s.kelas})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Tanggal ujian</p>
+                <p className="text-xs font-medium text-muted-foreground">Tanggal ujian (semua siswa)</p>
                 <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Jenis ujian</p>
+                <p className="text-xs font-medium text-muted-foreground">Jenis ujian (semua siswa)</p>
                 <Input
                   placeholder="mis. Pelajaran, Mutqin, Ziyadah"
                   value={jenis}
@@ -564,52 +580,103 @@ export default function UjianMusyrifSection() {
                   onChange={(e) => setBab(e.target.value)}
                 />
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground">Nilai per Tujuan Pembelajaran (0–100)</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {tpTersimpan.map((t, idx) => (
-                    <div key={t.id} className="flex items-center gap-2 rounded-md border p-2">
-                      <span className="min-w-0 flex-1 truncate text-xs" title={t.teks}>
-                        <span className="mr-1.5 font-semibold text-muted-foreground">TP{idx + 1}</span>
-                        {t.teks}
-                      </span>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={100}
-                        placeholder="0–100"
-                        className="w-24 shrink-0"
-                        value={nilaiTp[t.id] ?? ''}
-                        onChange={(e) => setNilaiTp((prev) => ({ ...prev, [t.id]: e.target.value }))}
-                        aria-label={`Nilai TP ${idx + 1}`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground">Catatan (opsional)</p>
-                <Textarea
-                  placeholder="mis. Lancar, perbaiki mad thabi'i pada ayat 3"
-                  value={catatan}
-                  maxLength={300}
-                  onChange={(e) => setCatatan(e.target.value)}
-                />
-              </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                {siswaTerpilih
-                  ? `Nilai rata-rata TP untuk ${siswaTerpilih.nama}`
-                  : 'Nilai ujian = rata-rata nilai per TP.'}
+
+            {data.siswa.length === 0 ? (
+              <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
+                Halaqoh binaan kosong — belum ada siswa yang dapat dinilai.
               </p>
-              <Button onClick={submit} disabled={submitLoading || data.siswa.length === 0}>
+            ) : (
+              <div className="overflow-x-auto rounded-md border">
+                <table className="w-full min-w-max text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/50 text-left text-muted-foreground">
+                      <th className="px-3 py-2 font-medium">Siswa</th>
+                      {tpTersimpan.map((t, i) => (
+                        <th key={t.id} className="px-2 py-2 text-center font-medium" title={t.teks}>
+                          TP{i + 1}
+                        </th>
+                      ))}
+                      <th className="px-2 py-2 text-center font-medium">Rata</th>
+                      <th className="px-3 py-2 font-medium">Catatan (opsional)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.siswa.map((s) => {
+                      const rata = rataBaris(s.id)
+                      return (
+                        <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
+                          <td className="whitespace-nowrap px-3 py-2">
+                            <p className="font-medium leading-tight">{s.nama}</p>
+                            <p className="text-xs text-muted-foreground">{s.kelas}</p>
+                          </td>
+                          {tpTersimpan.map((t, i) => (
+                            <td key={t.id} className="px-2 py-2">
+                              <Input
+                                type="number"
+                                min={0}
+                                max={100}
+                                placeholder="0–100"
+                                className="w-24"
+                                value={nilaiList[s.id]?.[t.id] ?? ''}
+                                onChange={(e) => ubahNilai(s.id, t.id, e.target.value)}
+                                aria-label={`Nilai TP${i + 1} ${s.nama}`}
+                              />
+                            </td>
+                          ))}
+                          <td className="px-2 py-2 text-center">
+                            {rata !== null ? (
+                              <NilaiUjianBadge nilai={rata} />
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Input
+                              className="w-56 min-w-40"
+                              placeholder="opsional"
+                              maxLength={300}
+                              value={catatanList[s.id] ?? ''}
+                              onChange={(e) => setCatatanList((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                              aria-label={`Catatan ujian ${s.nama}`}
+                            />
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Legenda TP — kolom tabel hanya menampilkan TP1..TPn */}
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              <span className="font-medium text-foreground">Keterangan TP: </span>
+              {tpTersimpan.map((t, i) => (
+                <span key={t.id} className="mr-3 inline-block">
+                  TP{i + 1} = {t.teks}
+                </span>
+              ))}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {barisParsial.length > 0 ? (
+                  <span className="text-amber-700 dark:text-amber-300">
+                    Perhatian: nilai {barisParsial.join(', ')} belum lengkap — isi semua TP atau
+                    kosongkan barisnya.
+                  </span>
+                ) : (
+                  `${jumlahSiap} dari ${data.siswa.length} siswa siap disimpan. Nilai ujian = rata-rata nilai TP.`
+                )}
+              </p>
+              <Button onClick={submit} disabled={submitLoading || jumlahSiap === 0}>
                 {submitLoading ? (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                Simpan Ujian
+                Simpan {jumlahSiap > 0 ? `(${jumlahSiap})` : ''} Ujian
               </Button>
             </div>
           </CardContent>

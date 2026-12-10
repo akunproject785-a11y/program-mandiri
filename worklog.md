@@ -803,3 +803,20 @@ Agent: Z.ai (main)
   hasil-ujian-section.tsx (kirim tanggalUjianAkhir), skrip pratinjau ikut.
 - Verifikasi: preview SEMESTER = II (DUA), TAHUN AJARAN = 2025/2026; PDF A4 =
   Pages 2, 595.92×842.88 pts, tidak meluber. npm run build ✓.
+
+Task ID: 63 — input nilai TP musyrif: list semua siswa halaqoh sekaligus
+Agent: Z.ai (main)
+- Permintaan: saat menginput nilai TP, tampilan langsung list semua siswa dalam
+  1 halaqoh — tidak memilih siswa satu per satu.
+- API baru POST /api/ujian/musyrif/batch: body { tanggal, jenis, bab?, rows:
+  [{ siswaId, nilaiTp[], catatan? }] }; validasi sama dengan single (menu aktif,
+  tahun ajaran, >=2 TP milik musyrif, semua TP 0-100 bulat, siswa scope halaqoh);
+  baris tanpa nilai dilewati; SEMUA record dibuat dalam SATU transaksi.
+  Helper bersama (ujianInclude, mapUjian, MIN_TP_UJIAN) dipindah ke
+  src/app/api/_lib/ujian.ts dan di-reuse musyrif/route.ts + batch.
+- UI ujian-musyrif-section.tsx Tahap 2 diganti: tabel list semua siswa halaqoh
+  (baris = siswa+kelas, kolom = TP1..TPn input 0-100, Rata live badge,
+  catatan opsional per siswa) + tanggal/jenis/bab untuk semua siswa; legenda TP;
+  tombol "Simpan (N) Ujian" disabled bila N=0; peringatan baris parsial.
+  Form pilih-siswa single & Textarea/Select tidak dipakai lagi.
+- Verifikasi: eslint 4 file bersih; npm run build ✓.
