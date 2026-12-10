@@ -836,3 +836,13 @@ Agent: Z.ai (main)
   Telp. 0271-789101); logo data URI 3 sumber.
 - SS verifikasi: download/ss-header-raport-baru.png (elemen .kop-raport via
   Playwright deviceScaleFactor 2) & ss-raport-halaman-isi.png.
+
+Task ID: 66 — logo cover raport diganti gabungan 2 logo (lampiran pengguna)
+Agent: Z.ai (main)
+- Lampiran "Screenshot 2026-12-10 083210.png" (393x185): Kemenag + MIN 6 Sukoharjo
+  berdampingan. Crop bounding-box konten (pad 4px) = 362x174, timpa
+  public/images/watermark-raport.png — file yang dirender .cover-watermark
+  (width 70%, opacity .22) di cover; UI musyrif & pratinjau fetch file yang sama,
+  jadi tanpa perubahan kode TS.
+- SS verifikasi: download/ss-cover-raport-logo-baru.png (halaman cover penuh,
+  Playwright @2x) — watermark tengah kini 2 logo; elemen lain cover utuh.

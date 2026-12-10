@@ -10,6 +10,11 @@ const pages = await page.$$('.page')
 console.log('jumlah halaman:', pages.length)
 const isi = pages[1] ?? pages[0]
 await isi.screenshot({ path: '/tmp/ss-halaman-isi.png' })
+const cover = pages[0]
+if (cover) {
+  await cover.screenshot({ path: '/tmp/ss-cover.png' })
+  console.log('SS cover tersimpan')
+}
 
 const kop = await page.$('.kop-raport')
 if (kop) {
