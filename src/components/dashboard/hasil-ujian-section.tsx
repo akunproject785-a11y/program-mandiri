@@ -186,6 +186,8 @@ export default function HasilUjianSection() {
   // Logo tambahan header raport: Kemenag (kiri-1) & Oemah Pecinta Qur'an (kanan).
   const [kopKemenag, setKopKemenag] = useState<string | null>(null)
   const [kopOemah, setKopOemah] = useState<string | null>(null)
+  // Gabungan dua logo lembaga untuk pojok kiri atas cover raport.
+  const [coverLogo, setCoverLogo] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -231,10 +233,12 @@ export default function HasilUjianSection() {
       bacaDataUri('/logo.png'),
       bacaDataUri('/images/kop-kemenag.png'),
       bacaDataUri('/images/kop-oemah.png'),
-    ]).then(([logo, kemenag, oemah]) => {
+      bacaDataUri('/images/cover-logo-gabungan.png'),
+    ]).then(([logo, kemenag, oemah, cover]) => {
       if (logo) setLogoUrl(logo)
       setKopKemenag(kemenag)
       setKopOemah(oemah)
+      setCoverLogo(cover)
     })
   }, [])
 
@@ -313,6 +317,7 @@ export default function HasilUjianSection() {
       semesterTa: data?.semester ?? null,
       logoKemenag: kopKemenag,
       logoKanan: kopOemah,
+      logoCover: coverLogo,
       tanggalCetak: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
       tanggalUjianAkhir: raportItem.detail?.[0]?.tanggal || '',
       rows: rowsTp(raportItem),

@@ -846,3 +846,13 @@ Agent: Z.ai (main)
   jadi tanpa perubahan kode TS.
 - SS verifikasi: download/ss-cover-raport-logo-baru.png (halaman cover penuh,
   Playwright @2x) — watermark tengah kini 2 logo; elemen lain cover utuh.
+
+Task ID: 67 — watermark cover dipulihkan; gabungan 2 logo pindah ke kiri atas cover
+Agent: Z.ai (main)
+- public/images/watermark-raport.png dipulihkan dari git (465a3a2, 900x606) —
+  watermark tengah cover kembali seperti sebelumnya.
+- Gabungan dua logo (Kemenag + MIN 6, 362x174) disimpan sebagai
+  public/images/cover-logo-gabungan.png — logo pojok kiri atas cover via
+  OpsiRaport.logoCover (fallback o.logo); live fetch file tsb, pratinjau data URI.
+- SS: download/ss-cover-raport-logo-kiri-atas.png (cover penuh @2x) — kiri atas
+  2 logo bersih, watermark tengah logo Oemah Pecinta Qur'an seperti sebelumnya.

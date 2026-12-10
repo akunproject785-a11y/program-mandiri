@@ -37,6 +37,8 @@ const watermark = 'data:image/png;base64,' + readFileSync('public/images/waterma
 const logoKemenag =
   'data:image/png;base64,' + readFileSync('public/images/kop-kemenag.png').toString('base64')
 const logoKanan = 'data:image/png;base64,' + readFileSync('public/images/kop-oemah.png').toString('base64')
+const logoCover =
+  'data:image/png;base64,' + readFileSync('public/images/cover-logo-gabungan.png').toString('base64')
 
 // ---- Data sintetis (meniru contoh PDF pengguna) ----
 const rows = [
@@ -73,6 +75,7 @@ const html = htmlRaportBaru({
   logo,
   logoKemenag,
   logoKanan,
+  logoCover,
   watermark,
 })
 

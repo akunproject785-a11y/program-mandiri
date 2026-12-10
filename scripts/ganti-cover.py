@@ -1,13 +1,13 @@
-"""Ganti logo cover raport: gabungan dua logo (Kemenag + MIN 6) dari lampiran pengguna.
+"""Logo kiri atas cover raport: gabungan dua logo (Kemenag + MIN 6) dari lampiran.
 
 Sumber: upload/Screenshot 2026-12-10 083210.png (dua logo berdampingan, latar putih).
-Hasil: timpa public/images/watermark-raport.png — file yang dipakai cover raport
-(.cover-watermark), baik di pratinjau maupun di UI musyrif (fetch file yang sama).
+Hasil: public/images/cover-logo-gabungan.png — dipakai logo pojok kiri atas cover
+(OpsiRaport.logoCover). Watermark tengah cover TIDAK diubah (dipulihkan ke versi lama).
 """
 from PIL import Image
 
 SRC = '/home/z/my-project/upload/Screenshot 2026-12-10 083210.png'
-DST = '/home/z/my-project/public/images/watermark-raport.png'
+DST = '/home/z/my-project/public/images/cover-logo-gabungan.png'
 
 im = Image.open(SRC).convert('RGB')
 w, h = im.size
