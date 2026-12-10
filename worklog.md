@@ -856,3 +856,14 @@ Agent: Z.ai (main)
   OpsiRaport.logoCover (fallback o.logo); live fetch file tsb, pratinjau data URI.
 - SS: download/ss-cover-raport-logo-kiri-atas.png (cover penuh @2x) — kiri atas
   2 logo bersih, watermark tengah logo Oemah Pecinta Qur'an seperti sebelumnya.
+
+Task ID: 68 — kop isi raport disamakan PERSIS dengan lampiran lembaga
+Agent: Z.ai (main)
+- Ukuran dari skala lampiran (794/2422): logo kiri 66+76px tinggi 72, Oemah
+  134x85, kop1/kop2 14px, PROGRAM 36px, alamat 12.5px.
+- Full-bleed seperti lampiran: logo Oemah menempel tepi kanan dan garis dekoratif
+  berkotak mulai tepi kiri halaman (margin negatif setara padding 13mm=49px).
+- Garis+kotak: helper garis(ml) — width 144+ml, kotak 9px.
+- Verifikasi: halaman utuh Playwright @2x — kop identik lampiran, isi lain utuh.
+- SS: download/ss-header-isi-persis.png (crop atas halaman utuh, bukan element
+  screenshot yang meng-clip margin negatif) & ss-raport-isi-persis.png.

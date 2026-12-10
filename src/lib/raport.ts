@@ -119,45 +119,51 @@ type OpsiRaport = {
 }
 
 function kopInstansi(o: OpsiRaport): string {
-  // Header sesuai contoh lembaga: dua logo kiri (Kemenag + madrasah), teks tengah
-  // dengan PROGRAM besar tinta gelap, logo Oemah Pecinta Qur'an di kanan, serta
-  // garis dekoratif berkotak di bawah sisi kiri.
+  // Header persis contoh lembaga: dua logo kiri (Kemenag + madrasah), teks tengah
+  // dengan PROGRAM besar tinta gelap, logo Oemah Pecinta Qur'an menempel tepi kanan,
+  // garis dekoratif berkotak mulai dari tepi kiri halaman. Proporsi & posisi diukur
+  // dari lampiran (skala 794/2422): logo kiri tinggi ±72px, Oemah ±85px, PROGRAM ±36px.
+  const PAD = 49 // padding halaman kiri/kanan 13mm ≈ 49px — full-bleed via margin negatif
   const gelap = '#1e1a17'
   const logoUtama = o.logo
-    ? `<img src="${o.logo}" alt="Logo" style="width:86px;height:86px;object-fit:contain" />`
+    ? `<img src="${o.logo}" alt="Logo" style="width:76px;height:72px;object-fit:contain" />`
     : ''
   const logoKemenag = o.logoKemenag
-    ? `<img src="${o.logoKemenag}" alt="Logo Kemenag" style="width:78px;height:78px;object-fit:contain" />`
+    ? `<img src="${o.logoKemenag}" alt="Logo Kemenag" style="width:66px;height:72px;object-fit:contain" />`
     : ''
   const logoKananSrc = o.logoKanan || o.logo
   const logoKanan = logoKananSrc
-    ? `<img src="${logoKananSrc}" alt="Logo" style="width:124px;height:106px;object-fit:contain" />`
+    ? `<img src="${logoKananSrc}" alt="Logo" style="width:134px;height:85px;object-fit:contain" />`
     : ''
   const tengahAda = o.kop1 || o.kop2 || o.kopAlamat
   const sans = `font-family:'Segoe UI',Arial,Helvetica,sans-serif;`
-  const programStyle = `font-family:'Arial Black','Segoe UI',Arial,sans-serif;font-size:34px;font-weight:900;letter-spacing:1px;color:${gelap};line-height:1.1;margin:2px 0`
+  const programStyle = `font-family:'Arial Black','Segoe UI',Arial,sans-serif;font-size:36px;font-weight:900;letter-spacing:1px;color:${gelap};line-height:1.1;margin:2px 0`
   const tengah = tengahAda
-    ? `<div style="${sans}font-size:13px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop1.toUpperCase())}</div>
-       <div style="${sans}font-size:13px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop2.toUpperCase())}</div>
+    ? `<div style="${sans}font-size:14px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop1.toUpperCase())}</div>
+       <div style="${sans}font-size:14px;font-weight:bold;letter-spacing:.3px;color:${gelap}">${esc(o.kop2.toUpperCase())}</div>
        <div style="${programStyle}">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
     : `<div style="${programStyle}">${esc(o.kopProgram.toUpperCase() || "PROGRAM QUR'AN")}</div>`
-  // Alamat memanjang di bawah kop dan sejajar dengan garis dekoratif kiri —
-  // seperti contoh header lembaga.
+  // Garis dekoratif berkotak: menempel tepi kiri halaman, kotak kecil di ujungnya;
+  // sejajar dengan alamat yang memanjang di bawah kop.
+  const garis = (ml = 0) =>
+    `<div style="position:relative;margin-left:${ml}px;width:${144 + ml}px;height:10px;flex:none">
+      <div style="position:absolute;left:0;right:12px;top:3.5px;height:3px;background:${gelap}"></div>
+      <div style="position:absolute;right:0;top:0.5px;width:9px;height:9px;background:${gelap}"></div>
+    </div>`
   const bawah = tengahAda
     ? `<div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-      <div style="position:relative;width:150px;height:11px;flex:none">
-        <div style="position:absolute;left:0;right:14px;top:4px;height:3px;background:${gelap}"></div>
-        <div style="position:absolute;right:0;top:0;width:11px;height:11px;background:${gelap}"></div>
-      </div>
+      ${garis(-PAD)}
       <div style="${sans}flex:1;text-align:center;font-size:12.5px;color:#222">${esc(o.kopAlamat)}</div>
     </div>`
     : ''
   return `<table style="border:none;width:100%;border-collapse:collapse"><tr>
-    <td style="border:none;width:196px;text-align:center;padding:0;vertical-align:middle">
-      <div style="display:flex;align-items:center;justify-content:center;gap:4px">${logoKemenag}${logoUtama}</div>
+    <td style="border:none;width:96px;text-align:center;padding:0;vertical-align:middle">
+      <div style="margin-left:-${PAD}px;display:flex;align-items:center;justify-content:center;gap:4px">${logoKemenag}${logoUtama}</div>
     </td>
     <td style="border:none;text-align:center;padding:0 2px;vertical-align:middle">${tengah}</td>
-    <td style="border:none;width:132px;text-align:center;padding:0;vertical-align:middle">${logoKanan}</td>
+    <td style="border:none;width:85px;text-align:right;padding:0;vertical-align:middle">
+      <div style="margin-right:-${PAD}px">${logoKanan}</div>
+    </td>
   </tr></table>${bawah}`
 }
 
