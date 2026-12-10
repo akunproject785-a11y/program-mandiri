@@ -42,9 +42,10 @@ const logoCover =
 
 // ---- Data sintetis (meniru contoh PDF pengguna) ----
 const rows = [
-  { kompetensi: "Siswa dapat menghafal ayat Al-Qur'an sesuai target yang telah ditentukan dengan bacaan yang benar dan lancar", nilai: 90.54 },
+  // Baris 1 & 3 sengaja TP mentah (tanpa awalan) — uji prefix otomatis "Siswa dapat".
+  { kompetensi: "Menghafal ayat Al-Qur'an sesuai target yang telah ditentukan dengan bacaan yang benar dan lancar", nilai: 90.54 },
   { kompetensi: 'Siswa dapat menerapkan kaidah tajwid dan makhorijul huruf dalam hafalan Al-Qur\u2019an sehari-hari', nilai: 83.64 },
-  { kompetensi: "Siswa dapat menjaga hafalan melalui muroja'ah secara rutin dan mandiri", nilai: 78.33 },
+  { kompetensi: "Menjaga hafalan melalui muroja'ah secara rutin dan mandiri", nilai: 78.33 },
   { kompetensi: 'Siswa dapat menumbuhkan kecintaan terhadap Al-Qur\u2019an serta mengamalkan nilai-nilai kandungannya dalam kehidupan sehari-hari', nilai: 90.0 },
 ]
 const rata = rows.reduce((s, r) => s + r.nilai, 0) / rows.length

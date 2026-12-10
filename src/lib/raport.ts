@@ -28,8 +28,8 @@ export function prefixDeskripsi(nilai: number): string {
   return 'Ananda perlu bimbingan dalam '
 }
 
-/** Ubah teks TP menjadi lanjutan deskripsi: buang awalan "Siswa dapat/mampu/bisa" dsb. */
-export function teksDeskripsi(tp: string): string {
+/** Buang awalan subjek ("Siswa dapat/mampu/bisa", "Ananda ...") dari teks TP mentah. */
+function buangAwalanSiswa(tp: string): string {
   let t = tp.trim()
   for (const awalan of ['Siswa dapat ', 'Siswa mampu ', 'Siswa bisa ', 'Ananda dapat ', 'Ananda mampu ', 'Siswa ']) {
     if (t.toLowerCase().startsWith(awalan.toLowerCase())) {
@@ -37,8 +37,24 @@ export function teksDeskripsi(tp: string): string {
       break
     }
   }
+  return t
+}
+
+/** Ubah teks TP menjadi lanjutan deskripsi: buang awalan "Siswa dapat/mampu/bisa" dsb. */
+export function teksDeskripsi(tp: string): string {
+  let t = buangAwalanSiswa(tp)
   if (t.length > 0) t = t.charAt(0).toLowerCase() + t.slice(1)
   return t.replace(/[.,;]+$/, '')
+}
+
+/** Baris KOMPETENSI raport: selalu "Siswa dapat " + TP, tanpa dobel awalan subjek. */
+export function kalimatKompetensi(tp: string): string {
+  const t = buangAwalanSiswa(tp)
+  if (!t) return 'Siswa dapat ...'
+  // Akronim (dua huruf kapital berurutan, mis. "TP") tetap kapital; selain itu
+  // huruf pertama TP dikecilkan agar mengikuti "Siswa dapat".
+  const lanjutan = /^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)
+  return `Siswa dapat ${lanjutan}`
 }
 
 /** Nilai dengan 2 desimal gaya Indonesia ("90,54"). */
@@ -126,14 +142,14 @@ function kopInstansi(o: OpsiRaport): string {
   const PAD = 49 // padding halaman kiri/kanan 13mm ≈ 49px — full-bleed via margin negatif
   const gelap = '#1e1a17'
   const logoUtama = o.logo
-    ? `<img src="${o.logo}" alt="Logo" style="width:76px;height:72px;object-fit:contain" />`
+    ? `<img src="${o.logo}" alt="Logo" style="width:62px;height:58px;object-fit:contain" />`
     : ''
   const logoKemenag = o.logoKemenag
-    ? `<img src="${o.logoKemenag}" alt="Logo Kemenag" style="width:66px;height:72px;object-fit:contain" />`
+    ? `<img src="${o.logoKemenag}" alt="Logo Kemenag" style="width:52px;height:58px;object-fit:contain" />`
     : ''
   const logoKananSrc = o.logoKanan || o.logo
   const logoKanan = logoKananSrc
-    ? `<img src="${logoKananSrc}" alt="Logo" style="width:134px;height:85px;object-fit:contain" />`
+    ? `<img src="${logoKananSrc}" alt="Logo" style="width:108px;height:68px;object-fit:contain" />`
     : ''
   const tengahAda = o.kop1 || o.kop2 || o.kopAlamat
   const sans = `font-family:'Segoe UI',Arial,Helvetica,sans-serif;`
@@ -146,7 +162,7 @@ function kopInstansi(o: OpsiRaport): string {
   // Garis dekoratif berkotak: menempel tepi kiri halaman, kotak kecil di ujungnya;
   // sejajar dengan alamat yang memanjang di bawah kop.
   const garis = (ml = 0) =>
-    `<div style="position:relative;margin-left:${ml}px;width:${144 + ml}px;height:10px;flex:none">
+    `<div style="position:relative;margin-left:${ml}px;width:${124 + ml}px;height:10px;flex:none">
       <div style="position:absolute;left:0;right:12px;top:3.5px;height:3px;background:${gelap}"></div>
       <div style="position:absolute;right:0;top:0.5px;width:9px;height:9px;background:${gelap}"></div>
     </div>`
@@ -157,11 +173,11 @@ function kopInstansi(o: OpsiRaport): string {
     </div>`
     : ''
   return `<table style="border:none;width:100%;border-collapse:collapse"><tr>
-    <td style="border:none;width:96px;text-align:center;padding:0;vertical-align:middle">
+    <td style="border:none;width:78px;text-align:center;padding:0;vertical-align:middle">
       <div style="margin-left:-${PAD}px;display:flex;align-items:center;justify-content:center;gap:4px">${logoKemenag}${logoUtama}</div>
     </td>
     <td style="border:none;text-align:center;padding:0 2px;vertical-align:middle">${tengah}</td>
-    <td style="border:none;width:85px;text-align:right;padding:0;vertical-align:middle">
+    <td style="border:none;width:59px;text-align:right;padding:0;vertical-align:middle">
       <div style="margin-right:-${PAD}px">${logoKanan}</div>
     </td>
   </tr></table>${bawah}`
@@ -184,7 +200,7 @@ export function htmlRaportBaru(o: OpsiRaport): string {
     .map(
       (r, i) => `<tr>
       <td style="text-align:center">${i + 1}</td>
-      <td>${esc(r.kompetensi)}</td>
+      <td>${esc(kalimatKompetensi(r.kompetensi))}</td>
       <td style="text-align:center">${esc(formatNilai2(r.nilai))}</td>
       <td style="text-align:center">${esc(predikatDari(r.nilai))}</td>
       <td style="text-align:justify">${esc(prefixDeskripsi(r.nilai) + teksDeskripsi(r.kompetensi))}.</td>

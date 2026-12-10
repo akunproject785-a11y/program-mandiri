@@ -867,3 +867,16 @@ Agent: Z.ai (main)
 - Verifikasi: halaman utuh Playwright @2x — kop identik lampiran, isi lain utuh.
 - SS: download/ss-header-isi-persis.png (crop atas halaman utuh, bukan element
   screenshot yang meng-clip margin negatif) & ss-raport-isi-persis.png.
+
+Task ID: 69 — kop dirampingkan + kolom KOMPETENSI berformat "Siswa dapat" + TP
+Agent: Z.ai (main)
+- Kop: logo kiri diperkecil (Kemenag 52x58, madrasah 62x58), kolom kiri 96→78;
+  Oemah 134x85 → 108x68, kolom kanan 85→59 (tetap full-bleed tepi); garis 144→124.
+  Area tengah makin dominan, kop seimbang.
+- KOMPETENSI: helper kalimatKompetensi() — buang awalan subjek ("Siswa dapat/mampu/
+  bisa", "Ananda ...", refactor teksDeskripsi memakai buangAwalanSiswa()) lalu
+  prefix "Siswa dapat " + TP (huruf pertama dikecilkan; akronim XX tetap kapital).
+  Berlaku di htmlRaportBaru/live — data TP mentah maupun berawalan aman tanpa dobel.
+- Uji pratinjau: 2 baris TP mentah → otomatis "Siswa dapat ..."; 2 baris berawalan
+  → tidak dobel. Deskripsi tetap benar.
+- SS: download/ss-header-rapih.png & ss-raport-kompetensi-siswa-dapat.png.
