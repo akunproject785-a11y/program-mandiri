@@ -118,6 +118,7 @@ function htmlSertifikat(o: {
   nama: string
   programKelas: string
   predikat: string
+  tanggalBulan: string
   bgTemplate: string
 }): string {
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sertifikat ${esc(o.nama)}</title>
@@ -162,6 +163,20 @@ function htmlSertifikat(o: {
   .baris-1 { top: 39.6%; font-size: 24px; letter-spacing: 0.4px; }
   .baris-2 { top: 51.3%; font-size: 21px; }
   .baris-3 { top: 62.7%; font-size: 21px; }
+  .tanggal-cetak {
+    position: absolute;
+    left: 47.4%;
+    width: 9%;
+    top: 70.75%;
+    transform: translateY(-50%);
+    text-align: center;
+    color: #2b2418;
+    font-style: italic;
+    font-weight: normal;
+    font-size: 13.5px;
+    line-height: 1;
+    white-space: nowrap;
+  }
 </style>
 </head><body>
   <div class="sertifikat">
@@ -169,6 +184,7 @@ function htmlSertifikat(o: {
     <div class="isian baris-1">${esc(o.nama)}</div>
     <div class="isian baris-2">${esc(o.programKelas)}</div>
     <div class="isian baris-3">${esc(o.predikat)}</div>
+    <div class="tanggal-cetak">${esc(o.tanggalBulan)}</div>
   </div>
 </body></html>`
 }
@@ -388,6 +404,8 @@ export default function HasilUjianSection() {
         : item.rataNilai
     const programKelas = item.program || item.halaqohNama || item.kelas || '-'
     const predikat = predikatDari(nilaiAkhir)
+    const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
     const bgTemplate =
       sertifikatBg ||
       (typeof window !== 'undefined'
@@ -399,6 +417,7 @@ export default function HasilUjianSection() {
         nama: item.siswaNama,
         programKelas,
         predikat,
+        tanggalBulan,
         bgTemplate,
       }),
     })
