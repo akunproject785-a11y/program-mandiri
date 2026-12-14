@@ -950,3 +950,9 @@ Agent: Z.ai (main)
 - UI: nilaiUjian = nilaiUjianMap[siswaId] ?? null kirim ke htmlRaportBaru.
 - Verifikasi: python rata per TP [89.27, 85.82, 83.16, 89.0] & akhir 86.81 = SS ✓.
   download/ss-raport-nilai-tp-ujian-rata.png
+
+Task ID: 76 — deploy otomatis GitHub→Vercel terverifikasi AKTIF
+Agent: Z.ai (main)
+- cek-deploy.sh + marker d52871b ('NILAI<br/>UJIAN'). Hasil: ketua baru=1,
+  logo cover=1, kolom nilai baru=1 → produksi memuat commit terbaru d52871b;
+  integrasi Git Vercel aktif (push = deploy otomatis).
