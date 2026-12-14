@@ -929,3 +929,12 @@ Agent: Z.ai (main)
 - Verifikasi SS: nama "M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT." satu baris
   terpusat di bawah garis; NIP. - ; kolom lain tak bergeser.
   download/ss-ttd-ketua-1baris.png
+
+Task ID: 74 — push GitHub sukses dengan token baru dari pengguna
+Agent: Z.ai (main)
+- git push main: b8e02b2..d94536f → akunproject785-a11y/program-mandiri ✓
+  (semua commit menumpuk naik: ketua baru, logo cover, Nilai Ujian, TTD 1 baris).
+- Verifikasi auto-deploy: bundle produksi dicek 2x (~6,5 menit) — masih versi
+  f46443f (cover-logo-gabungan=1, C.PQT=0) → project TIDAK terhubung deploy
+  otomatis GitHub; produksi menunggu token Vercel / Redeploy manual.
+- scripts/cek-deploy.sh dibuat utk verifikasi konten produksi (marker bundle).
