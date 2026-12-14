@@ -9,7 +9,7 @@
  * Cetak memakai Dialog preview (iframe) lalu window.print() — tanpa file server.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Printer, RotateCcw, Save } from 'lucide-react'
+import { Award, Printer, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
@@ -34,7 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/ui-helpers'
+import { ConfirmDialog, EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/ui-helpers'
 
 /** Jumlah peringkat teratas yang dapat mencetak sertifikat. */
 const JUMLAH_SERTIFIKAT = 3
@@ -207,6 +207,8 @@ export default function HasilUjianSection() {
   // Nilai ujian semesteran (peta siswaId → nilai) untuk kolom NILAI UJIAN raport;
   // periode aktif dari API yang sama dengan input nilai di section Ujian musyrif.
   const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
+  const [hapusTarget, setHapusTarget] = useState<HasilUjianItem | null>(null)
+  const [hapusLoading, setHapusLoading] = useState(false)
   const iframeRaportRef = useRef<HTMLIFrameElement>(null)
 
   // Dokumen cetak dimuat lewat Blob URL (bukan atribut srcdoc — beberapa
@@ -383,6 +385,31 @@ export default function HasilUjianSection() {
     iframeRef.current?.contentWindow?.print()
   }
 
+  /** Hapus nilai TP (Ujian + NilaiTp) dan Nilai Ujian siswa agar kembali seperti belum diinput. */
+  const submitHapus = async () => {
+    if (!hapusTarget) return
+    setHapusLoading(true)
+    try {
+      await api(`/api/ujian/hasil?siswaId=${encodeURIComponent(hapusTarget.siswaId)}`, {
+        method: 'DELETE',
+      })
+      setData((prev) =>
+        prev ? { ...prev, items: prev.items.filter((i) => i.siswaId !== hapusTarget.siswaId) } : prev
+      )
+      setNilaiUjianMap((prev) => {
+        const next = { ...prev }
+        delete next[hapusTarget.siswaId]
+        return next
+      })
+      toast.success(`Nilai TP & ujian ${hapusTarget.siswaNama} dihapus`)
+      setHapusTarget(null)
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setHapusLoading(false)
+    }
+  }
+
   if (loading && !data) return <LoadingBlock label="Memuat hasil ujian…" />
   if (!data) return null
 
@@ -448,7 +475,7 @@ export default function HasilUjianSection() {
                     <TableHead className="text-center">Ujian</TableHead>
                     <TableHead className="text-center">Ujian Terakhir</TableHead>
                     <TableHead className="text-center">Rata-rata</TableHead>
-                    <TableHead className="text-right">Cetak</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -494,6 +521,15 @@ export default function HasilUjianSection() {
                               onClick={() => bukaRaport(item)}
                             >
                               <Printer className="h-3.5 w-3.5" /> Raport
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setHapusTarget(item)}
+                              aria-label={`Delete nilai ${item.siswaNama}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
                             </Button>
                           </div>
                         </TableCell>
@@ -573,6 +609,20 @@ export default function HasilUjianSection() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(hapusTarget)}
+        onOpenChange={(open) => !open && !hapusLoading && setHapusTarget(null)}
+        title="Hapus Nilai TP & Ujian?"
+        description={
+          hapusTarget
+            ? `Hapus seluruh nilai TP dan nilai ujian milik ${hapusTarget.siswaNama}? Setelah dihapus, nilai pada menu Ujian kembali kosong seperti belum diinput.`
+            : ''
+        }
+        confirmText="Delete"
+        onConfirm={submitHapus}
+        loading={hapusLoading}
+      />
     </div>
   )
 }

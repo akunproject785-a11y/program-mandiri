@@ -139,3 +139,78 @@ export async function GET() {
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })
   }
 }
+
+/**
+ * DELETE /api/ujian/hasil?siswaId=... — hapus seluruh nilai TP (Ujian + NilaiTp)
+ * dan Nilai Ujian milik satu siswa pada tahun ajaran & semester aktif, sehingga
+ * form input nilai di menu Ujian kembali kosong seperti belum diinput.
+ */
+export async function DELETE(request: Request) {
+  try {
+    const auth = await requireAuth()
+    if (auth.response) return auth.response
+    if (auth.user.role !== 'musyrif' || !auth.user.musyrifId) {
+      return NextResponse.json({ error: 'Hanya musyrif yang dapat menghapus hasil ujian' }, { status: 403 })
+    }
+    const musyrifId = auth.user.musyrifId
+
+    const url = new URL(request.url)
+    let siswaId = url.searchParams.get('siswaId')?.trim() ?? ''
+    if (!siswaId) {
+      const body = (await request.json().catch(() => null)) as { siswaId?: unknown } | null
+      if (typeof body?.siswaId === 'string') siswaId = body.siswaId.trim()
+    }
+    if (!siswaId) {
+      return NextResponse.json({ error: 'siswaId wajib diisi' }, { status: 400 })
+    }
+
+    const [aktif, taAktif] = await Promise.all([bacaUjianAktif(), bacaTaAktif()])
+    const tahunAjaran = taAktif?.label ?? ''
+    if (!aktif || !tahunAjaran) {
+      return NextResponse.json({ error: 'Menu Ujian tidak aktif atau tahun ajaran belum diatur' }, { status: 403 })
+    }
+
+    // Pastikan siswa memang memiliki ujian milik musyrif ini atau berada di halaqoh binaan.
+    const [ujianCount, siswaRow, halaqohRows] = await Promise.all([
+      db.ujian.count({ where: { musyrifId, siswaId, tahunAjaran } }),
+      db.siswa.findUnique({ where: { id: siswaId }, select: { halaqohId: true } }),
+      db.halaqohMusyrif.findMany({ where: { musyrifId }, select: { halaqohId: true } }),
+    ])
+    const binaanIds = new Set(halaqohRows.map((h) => h.halaqohId))
+    const diBinaan = Boolean(siswaRow?.halaqohId && binaanIds.has(siswaRow.halaqohId))
+    if (ujianCount === 0 && !diBinaan) {
+      return NextResponse.json({ error: 'Siswa bukan bagian dari hasil ujian Anda' }, { status: 403 })
+    }
+
+    const sem = taAktif?.semester ?? null
+    const kunciList = [`nilai_ujian:${tahunAjaran}:${sem ?? 'null'}`]
+    if (sem !== null) kunciList.push(`nilai_ujian:${tahunAjaran}:null`)
+
+    await db.$transaction(async (tx) => {
+      await tx.ujian.deleteMany({
+        where: { musyrifId, siswaId, tahunAjaran },
+      })
+      for (const key of kunciList) {
+        const row = await tx.setting.findUnique({ where: { key } })
+        if (!row) continue
+        try {
+          const parsed = JSON.parse(row.value) as Record<string, unknown>
+          if (Object.prototype.hasOwnProperty.call(parsed, siswaId)) {
+            delete parsed[siswaId]
+            await tx.setting.update({
+              where: { key },
+              data: { value: JSON.stringify(parsed) },
+            })
+          }
+        } catch {
+          // Abaikan bila format JSON Setting rusak
+        }
+      }
+    })
+
+    return NextResponse.json({ ok: true })
+  } catch (e) {
+    console.error('[ujian/hasil DELETE]', e)
+    return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })
+  }
+}
