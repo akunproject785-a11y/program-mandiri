@@ -920,3 +920,12 @@ Agent: Z.ai (main)
   TP kosong); toast info terkunci. state catatanList dihapus; riwayat ujian
   tetap menampilkan catatan lama tersimpan.
 - Verifikasi: grep catatanList bersih, eslint bersih, build ✓.
+
+Task ID: 73 — nama ketua program di blok TTD dipaksa 1 baris
+Agent: Z.ai (main)
+- raport.ts TTD: kolom kiri 30%→24%, tengah 34%→44%, kanan 30%→32%;
+  garis nama ketua = width:max-content + nowrap + font 12.5px (garis Wali Murid
+  & Musyrif tetap 200px via CSS default).
+- Verifikasi SS: nama "M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT." satu baris
+  terpusat di bawah garis; NIP. - ; kolom lain tak bergeser.
+  download/ss-ttd-ketua-1baris.png

@@ -328,16 +328,18 @@ export function htmlRaportBaru(o: OpsiRaport): string {
   </table>
   <table class="ttd">
     <tr>
-      <td style="width:30%;vertical-align:top">
+      <td style="width:24%;vertical-align:top">
         Wali Murid
         <div class="garis" style="margin-top:80px">&nbsp;</div>
       </td>
-      <td style="width:34%;vertical-align:bottom;text-align:center;padding-top:56px">
+      <td style="width:44%;vertical-align:bottom;text-align:center;padding-top:56px">
         Mengetahui,<br/>Ketua Program Qur'an
-        <div class="garis">${esc(o.ketuaNama || '\u00a0')}</div>
+        ${o.ketuaNama
+          ? `<div class="garis" style="width:max-content;max-width:100%;white-space:nowrap;font-size:12.5px;margin-left:auto;margin-right:auto">${esc(o.ketuaNama)}</div>`
+          : '<div class="garis">&nbsp;</div>'}
         <div style="font-size:12px">NIP. ${esc(o.ketuaNip || '-')}</div>
       </td>
-      <td style="width:30%;vertical-align:top;text-align:center">
+      <td style="width:32%;vertical-align:top;text-align:center">
         ${esc(o.kota)}${o.kota ? ', ' : ''}${esc(formatTanggalCetak(o.tanggalCetak))}<br/>Musyrif / Musyrifah
         <div class="garis">${esc(o.musyrif || '\u00a0')}</div>
       </td>
