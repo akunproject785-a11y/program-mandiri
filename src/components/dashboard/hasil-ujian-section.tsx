@@ -13,7 +13,7 @@ import { Award, Printer, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
-import { htmlRaportBaru } from '@/lib/raport'
+import { htmlRaportBaru, predikatDari } from '@/lib/raport'
 import type { HasilUjianData, HasilUjianItem, RaportConfig, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -113,63 +113,64 @@ function esc(t: string): string {
     .replace(/"/g, '&quot;')
 }
 
-/** Gaya dasar dokumen cetak (dua varian orientasi). */
-const GAYA = (extra: string) => `
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Georgia, serif; color: #1a1a1a; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #444; padding: 6px 8px; font-size: 12px; vertical-align: top; }
-  th { background: #f0f0f0; text-align: left; }
-  ${extra}
-`
-
-/** HTML sertifikat penghargaan (A4 landscape). */
+/** HTML sertifikat penghargaan (A4 landscape) memakai template resmi yang dilampirkan. */
 function htmlSertifikat(o: {
   nama: string
-  halaqoh: string
-  rank: number
-  rata: number
-  jumlah: number
-  ta: string
-  musyrif: string
+  programKelas: string
+  predikat: string
+  bgTemplate: string
 }): string {
-  const tanggal = formatTanggalIndo(new Date().toISOString().slice(0, 10))
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sertifikat ${esc(o.nama)}</title>
-<style>${GAYA(`
-  @page { size: A4 landscape; margin: 10mm; }
-  .bingkai { border: 4px double #8a6d1d; border-radius: 8px; padding: 6px; height: 100%; }
-  .dalam { border: 1px dashed #b5942e; border-radius: 6px; padding: 24px 36px; text-align: center; height: 100%; }
-  .kop { letter-spacing: 4px; font-size: 13px; color: #8a6d1d; }
-  h1 { font-size: 40px; letter-spacing: 6px; margin: 10px 0 2px; color: #6b5416; }
-  h2 { font-size: 18px; font-weight: normal; color: #555; margin-bottom: 26px; }
-  .diberikan { font-size: 15px; color: #555; }
-  .nama { font-size: 34px; font-weight: bold; margin: 10px 0 4px; border-bottom: 2px solid #b5942e; display: inline-block; padding: 0 24px 6px; }
-  .halaqoh { font-size: 14px; color: #555; margin-bottom: 24px; }
-  .isi { font-size: 15px; line-height: 1.8; }
-  .nilai { font-size: 22px; font-weight: bold; color: #6b5416; }
-  .ttd { display: flex; justify-content: space-between; margin-top: 34px; font-size: 14px; }
-  .ttd div { width: 40%; }
-  .garis { margin-top: 46px; border-top: 1px solid #333; padding-top: 4px; font-weight: bold; }
-`)}
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+    background: #fff;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .sertifikat {
+    position: relative;
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+  }
+  .sertifikat img.bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .isian {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    text-align: center;
+    color: #1f1b16;
+    font-weight: bold;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .baris-1 { top: 39.6%; font-size: 24px; letter-spacing: 0.4px; }
+  .baris-2 { top: 51.3%; font-size: 21px; }
+  .baris-3 { top: 62.7%; font-size: 21px; }
 </style>
-</head><body><div class="bingkai"><div class="dalam">
-  <p class="kop">PROGRAM QUR'AN MANDIRI</p>
-  <h1>SERTIFIKAT</h1>
-  <h2>Penghargaan Hafalan Al-Qur'an</h2>
-  <p class="diberikan">Diberikan kepada</p>
-  <p class="nama">${esc(o.nama)}</p>
-  <p class="halaqoh">${esc(o.halaqoh)}</p>
-  <p class="isi">
-    atas prestasi hafalan Al-Qur'an dengan <span class="nilai">Peringkat ${o.rank}</span><br/>
-    dan rata-rata nilai ujian <span class="nilai">${o.rata}</span>
-    dari ${o.jumlah} ujian<br/>
-    pada ${esc(labelTahunAjaran(o.ta))} — Masya Allah, pertahankan dan tingkatkan.
-  </p>
-  <div class="ttd">
-    <div>${tanggal}</div>
-    <div>Musyrif / Musyrifah<br/><span class="garis" style="display:block">${esc(o.musyrif)}</span></div>
+</head><body>
+  <div class="sertifikat">
+    ${o.bgTemplate ? `<img class="bg" src="${esc(o.bgTemplate)}" alt="Template Sertifikat" />` : ''}
+    <div class="isian baris-1">${esc(o.nama)}</div>
+    <div class="isian baris-2">${esc(o.programKelas)}</div>
+    <div class="isian baris-3">${esc(o.predikat)}</div>
   </div>
-</div></div></body></html>`
+</body></html>`
 }
 
 /** HTML raport ujian per siswa (A4 portrait) — rincian seluruh ujian & nilai per TP. */
@@ -193,6 +194,8 @@ export default function HasilUjianSection() {
   const [coverLogo, setCoverLogo] = useState<string | null>(null)
   // Gambar kop instansi utuh untuk header halaman 2 raport.
   const [kopBanner, setKopBanner] = useState<string | null>(null)
+  // Template desain sertifikat penghargaan (A4 landscape).
+  const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -250,12 +253,14 @@ export default function HasilUjianSection() {
       bacaDataUri('/images/kop-oemah.png'),
       bacaDataUri('/images/cover-logo-gabungan.png'),
       bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
-    ]).then(([logo, kemenag, oemah, cover, banner]) => {
+      bacaDataUri('/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'),
+    ]).then(([logo, kemenag, oemah, cover, banner, sertifikat]) => {
       if (logo) setLogoUrl(logo)
       setKopKemenag(kemenag)
       setKopOemah(oemah)
       setCoverLogo(cover)
       setKopBanner(banner)
+      setSertifikatBg(sertifikat)
     })
   }, [])
 
@@ -376,16 +381,25 @@ export default function HasilUjianSection() {
   }
 
   const bukaSertifikat = (item: HasilUjianItem, rank: number) => {
+    const nilaiUjian = nilaiUjianMap[item.siswaId]
+    const nilaiAkhir =
+      typeof nilaiUjian === 'number' && Number.isFinite(nilaiUjian)
+        ? (item.rataNilai + nilaiUjian) / 2
+        : item.rataNilai
+    const programKelas = item.program || item.halaqohNama || item.kelas || '-'
+    const predikat = predikatDari(nilaiAkhir)
+    const bgTemplate =
+      sertifikatBg ||
+      (typeof window !== 'undefined'
+        ? `${window.location.origin}/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg`
+        : '')
     setCetak({
       judul: `Sertifikat — ${item.siswaNama} (Peringkat ${rank})`,
       html: htmlSertifikat({
         nama: item.siswaNama,
-        halaqoh: item.halaqohNama,
-        rank,
-        rata: item.rataNilai,
-        jumlah: item.jumlahUjian,
-        ta: data?.tahunAjaran ?? '',
-        musyrif: data?.musyrifNama ?? '',
+        programKelas,
+        predikat,
+        bgTemplate,
       }),
     })
   }

@@ -308,12 +308,12 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   /* Watermark di tengah ruang cover, proporsional terhadap jarak judul & identitas. */
   .cover-watermark { position: absolute; top: 47%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
   .cover-watermark img { width: 62%; opacity: .22; }
-  /* Identitas cover: agak lebih ke atas dari tepi bawah agar margin bawah lega. */
-  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; }
-  .cover-identitas td { padding: 8px 0; font-size: 15.5px; }
-  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 50mm; padding: 9px 0; font-size: 14.5px; letter-spacing: 1.5px; }
-  .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; }
-  .cover-identitas .val { border: 2px solid #111; text-align: center; font-weight: bold; padding: 9px 6px; }
+  /* Identitas cover: font hitam semua tanpa border agar bersih saat dicetak. */
+  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; border: none; }
+  .cover-identitas td { padding: 8px 0; font-size: 15.5px; color: #000; border: none; }
+  .cover-identitas .lbl { background: transparent; color: #000; font-weight: bold; text-align: center; width: 50mm; padding: 9px 0; font-size: 14.5px; letter-spacing: 1.5px; border: none; }
+  .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; color: #000; border: none; }
+  .cover-identitas .val { border: none; color: #000; text-align: center; font-weight: bold; padding: 9px 6px; }
 `)}</style>
 </head><body>
 
