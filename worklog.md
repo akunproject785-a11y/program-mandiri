@@ -908,3 +908,15 @@ Agent: Z.ai (main)
 - Verifikasi: blok TTD raport — nama baru wrap rapi 2 baris di bawah garis,
   NIP. - ; SS download/ss-ttd-ketua-baru.png & ss-raport-ketua-baru.png.
 - Catatan lingkungan: download/ hilang (sandbox recycle) — dibuat ulang.
+
+Task ID: 72 — kolom Nilai Ujian (1x per TA+semester) + hapus Catatan (opsional)
+Agent: Z.ai (main)
+- API baru /api/ujian/nilai-ujian (route.ts): Setting JSON per periode
+  "nilai_ujian:{ta}:{semester}" → { siswaId: nilai }. GET peta; POST simpan
+  sekali per siswa (duplikat → 409 terkunci), validasi bulat 0–100, role musyrif.
+- UI ujian-musyrif-section: kolom "Catatan (opsional)" diganti kolom "Nilai Ujian"
+  — belum diisi: input 0–100; sudah diisi: badge + ikon Lock (read-only, 1x per
+  TA+semester). Submit: nilai ujian disimpan bersamaan (atau sendiri bila baris
+  TP kosong); toast info terkunci. state catatanList dihapus; riwayat ujian
+  tetap menampilkan catatan lama tersimpan.
+- Verifikasi: grep catatanList bersih, eslint bersih, build ✓.

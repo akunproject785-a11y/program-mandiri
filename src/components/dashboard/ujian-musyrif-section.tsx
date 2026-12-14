@@ -84,7 +84,9 @@ export default function UjianMusyrifSection() {
   const [jenis, setJenis] = useState('')
   const [bab, setBab] = useState('')
   const [nilaiList, setNilaiList] = useState<Record<string, Record<string, string>>>({})
-  const [catatanList, setCatatanList] = useState<Record<string, string>>({})
+  // Nilai Ujian per siswa — diisi SEKALI per tahun ajaran + semester (terkunci setelahnya).
+  const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
+  const [nilaiUjianInput, setNilaiUjianInput] = useState<Record<string, string>>({})
   const [submitLoading, setSubmitLoading] = useState(false)
 
   const [bukaId, setBukaId] = useState<string | null>(null)
@@ -97,6 +99,14 @@ export default function UjianMusyrifSection() {
     api<UjianMusyrifData>('/api/ujian/musyrif')
       .then((d) => {
         if (mounted) setData(d)
+        // Peta Nilai Ujian semester aktif (1× per TA+semester) — kolom terkunci bila sudah ada.
+        api<{ nilai: Record<string, number> }>(
+          `/api/ujian/nilai-ujian${d.semester ? `?semester=${d.semester}` : ''}`
+        )
+          .then((n) => {
+            if (mounted) setNilaiUjianMap(n.nilai ?? {})
+          })
+          .catch(() => {})
       })
       .catch((err: Error) => {
         if (mounted) toast.error(err.message)
@@ -268,29 +278,57 @@ export default function UjianMusyrifSection() {
       .map((s) => ({
         siswaId: s.id,
         nilaiTp: tpTersimpan.map((t) => ({ tpId: t.id, nilai: Number(nilaiList[s.id]?.[t.id]) })),
-        catatan: catatanList[s.id]?.trim() || undefined,
       }))
-    if (rows.length === 0) {
-      toast.error('Isi nilai TP minimal satu siswa terlebih dahulu')
+    // Nilai Ujian hanya untuk siswa yang BELUM punya nilai semester ini (kolom terkunci).
+    const siswaNilaiUjian = (data?.siswa ?? []).filter(
+      (s) => nilaiUjianMap[s.id] === undefined && (nilaiUjianInput[s.id] ?? '').trim() !== ''
+    )
+    if (rows.length === 0 && siswaNilaiUjian.length === 0) {
+      toast.error('Isi nilai TP atau Nilai Ujian minimal satu siswa terlebih dahulu')
       return
     }
     setSubmitLoading(true)
     try {
-      const { ujian, jumlah } = await api<{ ujian: UjianItem[]; jumlah: number }>(
-        '/api/ujian/musyrif/batch',
-        {
+      let jumlah = 0
+      if (rows.length > 0) {
+        const hasil = await api<{ ujian: UjianItem[]; jumlah: number }>('/api/ujian/musyrif/batch', {
           method: 'POST',
           body: { tanggal, jenis: jenis.trim(), bab: bab.trim() || undefined, rows },
+        })
+        setData((prev) => (prev ? { ...prev, items: [...hasil.ujian, ...prev.items] } : prev))
+        jumlah = hasil.jumlah
+      }
+      // Simpan Nilai Ujian (1× per TA+semester; server menolak duplikat dengan 409).
+      let nilaiUjianTersimpan = 0
+      for (const s of siswaNilaiUjian) {
+        const n = Number(nilaiUjianInput[s.id])
+        if (!Number.isInteger(n) || n < 0 || n > 100) {
+          toast.error(`Nilai ujian ${s.nama} harus angka bulat 0–100`)
+          continue
         }
+        try {
+          const r = await api<{ nilai: Record<string, number> }>('/api/ujian/nilai-ujian', {
+            method: 'POST',
+            body: { siswaId: s.id, nilai: n, semester: data?.semester ?? null },
+          })
+          setNilaiUjianMap(r.nilai)
+          nilaiUjianTersimpan += 1
+        } catch (e) {
+          toast.error(`Nilai ujian ${s.nama}: ${(e as Error).message}`)
+        }
+      }
+      toast.success(
+        jumlah > 0 && nilaiUjianTersimpan > 0
+          ? `${jumlah} ujian siswa tercatat — Nilai Ujian ${nilaiUjianTersimpan} siswa terkunci semester ini`
+          : jumlah > 0
+            ? `${jumlah} ujian siswa tercatat`
+            : `Nilai Ujian ${nilaiUjianTersimpan} siswa tersimpan (terkunci semester ini)`,
+        { description: `${jenis.trim()} — tahun ajaran & semester aktif` }
       )
-      setData((prev) => (prev ? { ...prev, items: [...ujian, ...prev.items] } : prev))
-      toast.success(`${jumlah} ujian siswa tercatat`, {
-        description: `${jenis.trim()} — nilai rata-rata TP tiap siswa dihitung otomatis`,
-      })
       setJenis('')
       setBab('')
       setNilaiList({})
-      setCatatanList({})
+      setNilaiUjianInput({})
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -598,7 +636,12 @@ export default function UjianMusyrifSection() {
                         </th>
                       ))}
                       <th className="px-2 py-2 text-center font-medium">Rata</th>
-                      <th className="px-3 py-2 font-medium">Catatan (opsional)</th>
+                      <th
+                        className="px-3 py-2 font-medium"
+                        title="Diisi sekali saja selama tahun ajaran & semester aktif — setelah tersimpan terkunci"
+                      >
+                        Nilai Ujian
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -632,14 +675,25 @@ export default function UjianMusyrifSection() {
                             )}
                           </td>
                           <td className="px-3 py-2">
-                            <Input
-                              className="w-56 min-w-40"
-                              placeholder="opsional"
-                              maxLength={300}
-                              value={catatanList[s.id] ?? ''}
-                              onChange={(e) => setCatatanList((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                              aria-label={`Catatan ujian ${s.nama}`}
-                            />
+                            {nilaiUjianMap[s.id] !== undefined ? (
+                              <div className="flex items-center gap-1.5" title="Sudah diisi semester ini — terkunci">
+                                <NilaiUjianBadge nilai={nilaiUjianMap[s.id]} />
+                                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                              </div>
+                            ) : (
+                              <Input
+                                type="number"
+                                min={0}
+                                max={100}
+                                placeholder="0–100"
+                                className="w-24"
+                                value={nilaiUjianInput[s.id] ?? ''}
+                                onChange={(e) =>
+                                  setNilaiUjianInput((prev) => ({ ...prev, [s.id]: e.target.value }))
+                                }
+                                aria-label={`Nilai ujian ${s.nama}`}
+                              />
+                            )}
                           </td>
                         </tr>
                       )
