@@ -285,14 +285,8 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; vertical-align: middle; }
   .tabel-utama th { text-align: center; font-size: 12.5px; padding: 6px; font-weight: bold; }
   .tabel-utama td { font-size: 12.5px; padding: 6px 8px; line-height: 1.35; }
-  .bawah-raport { margin-top: 12px; page-break-inside: avoid; }
+  .bawah-raport { margin-top: 14px; page-break-inside: avoid; }
   .bawah-raport td { border: none; vertical-align: top; }
-  .nilai-akhir { margin-top: 10px; page-break-inside: avoid; }
-  .nilai-akhir td { border: none; padding: 0; vertical-align: middle; }
-  .nilai-akhir .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 52mm; padding: 8px 0; font-size: 15px; letter-spacing: 1.5px; }
-  .nilai-akhir .titik { width: 8mm; text-align: center; font-weight: bold; font-size: 15px; }
-  .nilai-akhir .val { border: 2px solid #111; text-align: center; font-weight: bold; padding: 7px 4px; font-size: 15px; width: 30mm; }
-  .nilai-akhir .pred { font-weight: bold; font-size: 13.5px; padding-left: 12px; }
   .box-catatan { border: 1.5px solid #333; }
   .box-catatan .head { text-align: center; font-weight: bold; font-size: 13px; border-bottom: 1.5px solid #333; padding: 3px; }
   .box-catatan .isi { padding: 9px 11px; font-size: 12.5px; text-align: justify; min-height: 96px; }
@@ -364,14 +358,6 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
         <td colspan="2" style="text-align:center;font-weight:bold">${esc(predikatRata)}</td>
       </tr>
     </tbody>
-  </table>
-  <table class="nilai-akhir">
-    <tr>
-      <td class="lbl">NILAI AKHIR</td>
-      <td class="titik">:</td>
-      <td class="val">${esc(formatNilai2(nilaiRata(rata)))}</td>
-      <td class="pred">${esc(predikatRata)}</td>
-    </tr>
   </table>
   <table class="bawah-raport">
     <tr>
