@@ -16,7 +16,9 @@ type RowMasuk = { siswaId?: string; catatan?: string; nilaiTp?: { tpId?: string;
  * Ketentuan sama dengan POST /api/ujian/musyrif per siswa: menu aktif, tahun
  * ajaran teratur, minimal 2 TP milik musyrif, SEMUA TP wajib bernilai 0–100,
  * siswa halaqoh binaan. Baris dianggap diisi bila minimal satu TP diberi nilai.
- * Semua record dibuat dalam SATU transaksi — gagal satu baris, batal semuanya.
+ * Satu siswa punya SATU record ujian per tahun ajaran — menyimpan ulang
+ * MEMPERBARUI nilai yang sama (bisa diedit), bukan menambah record baru.
+ * Semua record ditulis dalam SATU transaksi — gagal satu baris, batal semuanya.
  */
 export async function POST(request: Request) {
   try {
@@ -117,31 +119,44 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Maksimal 100 siswa per pengiriman' }, { status: 400 })
     }
 
-    const created = await db.$transaction(async (tx) => {
+    const written = await db.$transaction(async (tx) => {
       const hasil: Prisma.UjianGetPayload<{ include: typeof ujianInclude }>[] = []
       for (const b of bersih) {
-        const ujian = await tx.ujian.create({
-          data: {
-            musyrifId,
-            siswaId: b.siswaId,
-            tanggal: body.tanggal!,
-            jenis: body.jenis!.trim().slice(0, 100),
-            bab: body.bab?.trim() ? body.bab.trim().slice(0, 200) : null,
-            nilai: b.rata,
-            catatan: b.catatan,
-            tahunAjaran,
-          },
-          include: ujianInclude,
+        // Satu record ujian per siswa per tahun ajaran — simpan ulang = perbarui.
+        const existing = await tx.ujian.findFirst({
+          where: { musyrifId, siswaId: b.siswaId, tahunAjaran },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
         })
+        const data = {
+          tanggal: body.tanggal!,
+          jenis: body.jenis!.trim().slice(0, 100),
+          bab: body.bab?.trim() ? body.bab.trim().slice(0, 200) : null,
+          nilai: b.rata,
+          catatan: b.catatan,
+        }
+        let ujianId: string
+        if (existing) {
+          await tx.nilaiTp.deleteMany({ where: { ujianId: existing.id } })
+          await tx.ujian.update({ where: { id: existing.id }, data })
+          ujianId = existing.id
+        } else {
+          const ujian = await tx.ujian.create({
+            data: { musyrifId, siswaId: b.siswaId, tahunAjaran, ...data },
+            select: { id: true },
+          })
+          ujianId = ujian.id
+        }
         await tx.nilaiTp.createMany({
-          data: [...b.nilaiPerTp.entries()].map(([tpId, nilai]) => ({ ujianId: ujian.id, tpId, nilai })),
+          data: [...b.nilaiPerTp.entries()].map(([tpId, nilai]) => ({ ujianId, tpId, nilai })),
         })
-        hasil.push(ujian)
+        const penuh = await tx.ujian.findUniqueOrThrow({ where: { id: ujianId }, include: ujianInclude })
+        hasil.push(penuh)
       }
       return hasil
     })
 
-    return NextResponse.json({ ujian: created.map(mapUjian), jumlah: created.length }, { status: 201 })
+    return NextResponse.json({ ujian: written.map(mapUjian), jumlah: written.length }, { status: 201 })
   } catch (e) {
     console.error('[ujian/musyrif/batch POST]', e)
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })

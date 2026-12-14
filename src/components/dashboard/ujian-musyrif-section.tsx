@@ -5,22 +5,20 @@
  * 1. Tujuan Pembelajaran (TP): musyrif wajib menyimpan MINIMAL 2 TP sebelum
  *    bisa mencatat ujian siswa. TP tersimpan dapat ditambah, DIUBAH (edit
  *    inline), dan DIHAPUS (hanya bila belum dipakai pada nilai ujian).
- * 2. Catat ujian siswa: muncul setelah syarat TP terpenuhi — TABEL LIST SEMUA
- *    siswa halaqoh dengan kolom nilai per TP (tanpa memilih siswa satu per
- *    satu); baris yang dibiarkan kosong dilewati dan sisanya disimpan
- *    sekaligus (endpoint batch). Nilai ujian = rata-rata nilai per TP.
+ * 2. Input Nilai Ujian: muncul setelah syarat TP terpenuhi — TABEL LIST SEMUA
+ *    siswa halaqoh dengan kolom nilai per TP + kolom Nilai Ujian + Rata-Rata
+ *    otomatis. Satu siswa = satu record ujian per tahun ajaran & satu nilai
+ *    ujian per semester: nilai tersimpan selalu TAMPIL di form, dapat DIEDIT
+ *    lalu disimpan ulang (upsert) — tanpa kunci, tanpa duplikat record.
  * Menu ini hanya aktif bila admin mengaktifkannya (Setting 'ujian_musyrif_aktif').
  */
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   BellRing,
   BookOpenCheck,
   CalendarRange,
   Check,
-  ChevronDown,
-  ChevronRight,
   Copy,
-  FileCheck,
   ListChecks,
   Lock,
   Pencil,
@@ -31,7 +29,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
-import { formatTanggalIndo, hariFromTanggal, labelTahunAjaran } from '@/lib/format'
+import { labelTahunAjaran } from '@/lib/format'
 import type { TpTipeSama, UjianItem, UjianMusyrifData } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -57,8 +55,8 @@ function hariIniWib(): string {
   return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
 
-/** Target gabungan untuk dialog konfirmasi hapus (ujian atau TP). */
-type HapusTarget = { jenis: 'ujian'; data: UjianItem } | { jenis: 'tp'; id: string; teks: string }
+/** Target gabungan untuk dialog konfirmasi hapus (TP). */
+type HapusTarget = { jenis: 'tp'; id: string; teks: string }
 
 /** Jenis ujian default untuk catatan batch — kolom input jenis dihapus dari UI. */
 const JENIS_UJIAN_DEFAULT = 'Ujian Semester'
@@ -85,12 +83,12 @@ export default function UjianMusyrifSection() {
   // baris siswa yang tidak diisi satu pun TP dilewati saat menyimpan.
   const [tanggal] = useState(hariIniWib())
   const [nilaiList, setNilaiList] = useState<Record<string, Record<string, string>>>({})
-  // Nilai Ujian per siswa — diisi SEKALI per tahun ajaran + semester (terkunci setelahnya).
+  // Nilai Ujian per siswa — SATU nilai per semester; tersimpan selalu tampil di
+  // form dan dapat diedit lalu disimpan ulang (tanpa kunci).
   const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
   const [nilaiUjianInput, setNilaiUjianInput] = useState<Record<string, string>>({})
   const [submitLoading, setSubmitLoading] = useState(false)
 
-  const [bukaId, setBukaId] = useState<string | null>(null)
   const [hapusTarget, setHapusTarget] = useState<HapusTarget | null>(null)
   const [hapusLoading, setHapusLoading] = useState(false)
 
@@ -100,7 +98,17 @@ export default function UjianMusyrifSection() {
     api<UjianMusyrifData>('/api/ujian/musyrif')
       .then((d) => {
         if (mounted) setData(d)
-        // Peta Nilai Ujian semester aktif (1× per TA+semester) — kolom terkunci bila sudah ada.
+        // Prefill form dengan nilai TP yang sudah tersimpan (per siswa: record
+        // terbaru) — nilai tampil di form dan dapat diedit lalu disimpan ulang.
+        const prefill: Record<string, Record<string, string>> = {}
+        for (const u of [...d.items].sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1))) {
+          if (prefill[u.siswaId]) continue
+          const m: Record<string, string> = {}
+          for (const n of u.nilaiTp ?? []) m[n.tpId] = String(n.nilai)
+          if (Object.keys(m).length > 0) prefill[u.siswaId] = m
+        }
+        if (mounted) setNilaiList(prefill)
+        // Peta Nilai Ujian semester aktif — satu nilai per siswa, selalu tampil & dapat diperbarui.
         api<{ nilai: Record<string, number> }>(
           `/api/ujian/nilai-ujian${d.semester ? `?semester=${d.semester}` : ''}`
         )
@@ -238,22 +246,11 @@ export default function UjianMusyrifSection() {
     if (!hapusTarget) return
     setHapusLoading(true)
     try {
-      if (hapusTarget.jenis === 'ujian') {
-        await api(`/api/ujian/musyrif/${hapusTarget.data.id}`, { method: 'DELETE' })
-        setData((prev) =>
-          prev ? { ...prev, items: prev.items.filter((i) => i.id !== hapusTarget.data.id) } : prev
-        )
-        toast.success('Record ujian dihapus')
-        // TP yang tadinya terpakai pada ujian ini ikut bebas — muat ulang seluruh
-        // data agar badge "terpakai" dan tombol hapus TP akurat.
-        muat()
-      } else {
-        await api(`/api/ujian/tp/${hapusTarget.id}`, { method: 'DELETE' })
-        setData((prev) =>
-          prev ? { ...prev, tp: prev.tp.filter((t) => t.id !== hapusTarget.id) } : prev
-        )
-        toast.success('TP dihapus')
-      }
+      await api(`/api/ujian/tp/${hapusTarget.id}`, { method: 'DELETE' })
+      setData((prev) =>
+        prev ? { ...prev, tp: prev.tp.filter((t) => t.id !== hapusTarget.id) } : prev
+      )
+      toast.success('TP dihapus')
       setHapusTarget(null)
     } catch (err) {
       toast.error((err as Error).message)
@@ -276,9 +273,9 @@ export default function UjianMusyrifSection() {
         siswaId: s.id,
         nilaiTp: tpTersimpan.map((t) => ({ tpId: t.id, nilai: Number(nilaiList[s.id]?.[t.id]) })),
       }))
-    // Nilai Ujian hanya untuk siswa yang BELUM punya nilai semester ini (kolom terkunci).
+    // Nilai Ujian: simpan/perbarui semua siswa yang kolomnya terisi (overwrite).
     const siswaNilaiUjian = (data?.siswa ?? []).filter(
-      (s) => nilaiUjianMap[s.id] === undefined && (nilaiUjianInput[s.id] ?? '').trim() !== ''
+      (s) => (nilaiUjianInput[s.id] ?? '').trim() !== ''
     )
     if (rows.length === 0 && siswaNilaiUjian.length === 0) {
       toast.error('Isi nilai TP atau Nilai Ujian minimal satu siswa terlebih dahulu')
@@ -292,7 +289,14 @@ export default function UjianMusyrifSection() {
           method: 'POST',
           body: { tanggal, jenis: JENIS_UJIAN_DEFAULT, rows },
         })
-        setData((prev) => (prev ? { ...prev, items: [...hasil.ujian, ...prev.items] } : prev))
+        setData((prev) => {
+          if (!prev) return prev
+          // Simpan ulang = update record yang sama — gabungkan berdasarkan id
+          // agar daftar tidak berisi duplikat.
+          const ids = new Set(hasil.ujian.map((u) => u.id))
+          const sisa = prev.items.filter((i) => !ids.has(i.id))
+          return { ...prev, items: [...hasil.ujian, ...sisa] }
+        })
         jumlah = hasil.jumlah
       }
       // Simpan Nilai Ujian (1× per TA+semester; server menolak duplikat dengan 409).
@@ -316,14 +320,13 @@ export default function UjianMusyrifSection() {
       }
       toast.success(
         jumlah > 0 && nilaiUjianTersimpan > 0
-          ? `${jumlah} ujian siswa tercatat — Nilai Ujian ${nilaiUjianTersimpan} siswa terkunci semester ini`
+          ? `${jumlah} ujian siswa tersimpan — Nilai Ujian ${nilaiUjianTersimpan} siswa tersimpan`
           : jumlah > 0
-            ? `${jumlah} ujian siswa tercatat`
-            : `Nilai Ujian ${nilaiUjianTersimpan} siswa tersimpan (terkunci semester ini)`,
+            ? `${jumlah} ujian siswa tersimpan`
+            : `Nilai Ujian ${nilaiUjianTersimpan} siswa tersimpan`,
         { description: `${JENIS_UJIAN_DEFAULT} — tahun ajaran & semester aktif` }
       )
-      setNilaiList({})
-      setNilaiUjianInput({})
+      // Nilai tetap tampil di form (prefill) — bisa dilihat & diedit lagi.
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -587,8 +590,9 @@ export default function UjianMusyrifSection() {
             </div>
             <p className="text-xs text-muted-foreground">
               Isi nilai TP per siswa pada tabel — satu kolom untuk setiap TP yang diinput — lalu
-              Nilai Ujian (sekali per semester, terkunci setelah tersimpan). Nilai Rata-rata
-              terhitung otomatis dari rata TP dan Nilai Ujian. Baris yang dibiarkan kosong dilewati.
+              Nilai Ujian (satu nilai per semester). Nilai Rata-rata terhitung otomatis dari rata TP
+              dan Nilai Ujian. Nilai yang sudah tersimpan tampil di tabel dan dapat diubah lalu
+              disimpan ulang; baris yang dibiarkan kosong dilewati.
             </p>
 
             {data.siswa.length === 0 ? (
@@ -608,7 +612,7 @@ export default function UjianMusyrifSection() {
                       ))}
                       <th
                         className="px-3 py-2 font-medium"
-                        title="Diisi sekali saja selama tahun ajaran & semester aktif — setelah tersimpan terkunci"
+                        title="Satu nilai per siswa per semester — tersimpan selalu tampil dan dapat diperbarui"
                       >
                         Nilai Ujian
                       </th>
@@ -651,25 +655,22 @@ export default function UjianMusyrifSection() {
                             </td>
                           ))}
                           <td className="px-3 py-2">
-                            {nilaiUjianMap[s.id] !== undefined ? (
-                              <div className="flex items-center gap-1.5" title="Sudah diisi semester ini — terkunci">
-                                <NilaiUjianBadge nilai={nilaiUjianMap[s.id]} />
-                                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                              </div>
-                            ) : (
-                              <Input
-                                type="number"
-                                min={0}
-                                max={100}
-                                placeholder="0–100"
-                                className="w-24"
-                                value={nilaiUjianInput[s.id] ?? ''}
-                                onChange={(e) =>
-                                  setNilaiUjianInput((prev) => ({ ...prev, [s.id]: e.target.value }))
-                                }
-                                aria-label={`Nilai ujian ${s.nama}`}
-                              />
-                            )}
+                            {/* Nilai tersimpan tampil sebagai nilai awal — selalu bisa diedit. */}
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              placeholder="0–100"
+                              className="w-24"
+                              value={
+                                nilaiUjianInput[s.id] ??
+                                (nilaiUjianMap[s.id] !== undefined ? String(nilaiUjianMap[s.id]) : '')
+                              }
+                              onChange={(e) =>
+                                setNilaiUjianInput((prev) => ({ ...prev, [s.id]: e.target.value }))
+                              }
+                              aria-label={`Nilai ujian ${s.nama}`}
+                            />
                           </td>
                           <td className="px-2 py-2 text-center">
                             {rataGabungan !== null && Number.isFinite(rataGabungan) ? (
@@ -720,137 +721,14 @@ export default function UjianMusyrifSection() {
         </Card>
       )}
 
-      {/* ---- Daftar ujian ---- */}
-      {data.items.length === 0 ? (
-        <EmptyState
-          icon={<FileCheck />}
-          title="Belum ada ujian"
-          description={
-            gateTerbuka
-              ? 'Belum ada hasil ujian yang Anda catat. Gunakan form di atas untuk mencatat ujian pertama.'
-              : 'Belum ada hasil ujian. Simpan minimal 2 TP terlebih dahulu, lalu catat ujian pertama Anda.'
-          }
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="hidden overflow-x-auto md:block">
-              {/* tabel desktop — klik baris untuk melihat nilai per TP */}
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="px-4 py-3 font-medium">Tanggal</th>
-                    <th className="px-4 py-3 font-medium">Siswa</th>
-                    <th className="px-4 py-3 font-medium">Jenis</th>
-                    <th className="px-4 py-3 font-medium">Bab</th>
-                    <th className="px-4 py-3 text-center font-medium">Nilai</th>
-                    <th className="px-4 py-3 font-medium">Catatan</th>
-                    <th className="px-4 py-3 text-right font-medium">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.items.map((u) => (
-                    <Fragment key={u.id}>
-                      <tr
-                        className="cursor-pointer border-b last:border-0 hover:bg-muted/50"
-                        onClick={() => setBukaId((cur) => (cur === u.id ? null : u.id))}
-                      >
-                        <td className="whitespace-nowrap px-4 py-3">{formatTanggalIndo(u.tanggal)}</td>
-                        <td className="max-w-40 truncate px-4 py-3 font-medium">{u.siswaNama}</td>
-                        <td className="px-4 py-3">{u.jenis}</td>
-                        <td className="max-w-40 truncate px-4 py-3 text-muted-foreground">{u.bab ?? '—'}</td>
-                        <td className="px-4 py-3 text-center"><NilaiUjianBadge nilai={u.nilai} /></td>
-                        <td className="max-w-52 truncate px-4 py-3 text-muted-foreground">{u.catatan ?? '—'}</td>
-                        <td className="px-4 py-3 text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setHapusTarget({ jenis: 'ujian', data: u })
-                            }}
-                            aria-label={`Hapus ujian ${u.siswaNama}`}
-                          >
-                            <Trash2 className="h-4 w-4" /> Hapus
-                          </Button>
-                        </td>
-                      </tr>
-                      {bukaId === u.id ? (
-                        <tr className="border-b bg-muted/30 last:border-0">
-                          <td colSpan={7} className="px-4 py-2">
-                            <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                              <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                              <span className="flex flex-wrap gap-x-4 gap-y-1">
-                                {(u.nilaiTp ?? []).map((n, idx) => (
-                                  <span key={n.tpId}>
-                                    <span className="font-semibold">TP{idx + 1}</span> {n.teks}:{' '}
-                                    <span className="font-semibold tabular-nums">{n.nilai}</span>
-                                  </span>
-                                ))}
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* kartu mobile — breakdown per TP selalu tampil */}
-            <div className="grid gap-3 p-4 md:hidden">
-              {data.items.map((u, idx) => (
-                <div key={u.id} className="rounded-lg border p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{u.siswaNama}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {hariFromTanggal(u.tanggal)}, {formatTanggalIndo(u.tanggal)} • {u.jenis}
-                      </p>
-                      {u.bab ? <p className="mt-0.5 text-xs">Bab: {u.bab}</p> : null}
-                      <div className="mt-1.5 space-y-1">
-                        {(u.nilaiTp ?? []).map((n, tIdx) => (
-                          <p key={n.tpId} className="truncate text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">TP{tIdx + 1}</span>{' '}
-                            <ChevronRight className="inline h-3 w-3" /> {n.teks} —{' '}
-                            <span className="font-semibold tabular-nums text-foreground">{n.nilai}</span>
-                          </p>
-                        ))}
-                      </div>
-                      {u.catatan ? (
-                        <p className="mt-1 rounded bg-muted px-1.5 py-0.5 text-xs">{u.catatan}</p>
-                      ) : null}
-                    </div>
-                    <NilaiUjianBadge nilai={u.nilai} />
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mt-3 w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => setHapusTarget({ jenis: 'ujian', data: u })}
-                    aria-label={`Hapus ujian ${u.siswaNama} baris ${idx + 1}`}
-                  >
-                    <Trash2 className="h-4 w-4" /> Hapus
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <ConfirmDialog
         open={Boolean(hapusTarget)}
         onOpenChange={(open) => !open && !hapusLoading && setHapusTarget(null)}
-        title={hapusTarget?.jenis === 'tp' ? 'Hapus TP?' : 'Hapus Ujian?'}
+        title="Hapus TP?"
         description={
-          hapusTarget?.jenis === 'tp'
+          hapusTarget
             ? `Hapus TP "${hapusTarget.teks}"? TP yang belum dipakai pada nilai ujian saja yang dapat dihapus.`
-            : hapusTarget
-              ? `Hapus ujian ${hapusTarget.data.siswaNama} (${hapusTarget.data.jenis}, ${formatTanggalIndo(hapusTarget.data.tanggal)})? Data akan hilang dari rekapan admin.`
-              : ''
+            : ''
         }
         confirmText="Hapus"
         onConfirm={submitHapus}

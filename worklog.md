@@ -1039,3 +1039,19 @@ Agent: Z.ai (main)
   kolom Siswa|TP1|TP2|Nilai Ujian|Rata-Rata ✓ (TP kolom dinamis 2/2 TP),
   Alfandy: Nilai Ujian 80 terkunci → Rata-Rata 80 ✓, tanpa pageerror.
 - Bukti: download/ss-input-nilai-ujian.png
+
+Task ID: 85 — nilai sekali simpan & bisa diedit; hapus gembok & preview
+Agent: Z.ai (main)
+- API batch: satu record ujian per siswa per TA — simpan ulang = UPDATE (replace
+  NilaiTp) bukan record baru; UI merge items by id agar tak duplikat.
+- API nilai-ujian: 409 "terkunci" dihapus → overwrite (edit & simpan ulang).
+- UI: gembok + badge terkunci dihapus; kolom Nilai Ujian selalu Input dengan
+  nilai tersimpan sbg value awal; nilai TP prefill dari record terbaru per siswa;
+  form tidak di-reset setelah simpan (nilai tetap tampil); toast tanpa kata
+  "terkunci".
+- Preview di bawah form (Card daftar ujian desktop+mobile) DIHAPUS — nilai
+  sudah tampil & tersimpan di form; HapusTarget/submitHapus disederhanakan ke
+  TP; import Fragment/ChevronDown/ChevronRight/FileCheck/formatTanggalIndo/
+  hariFromTanggal dihapus; state bukaId dihapus.
+- eslint ✓ build ✓; tsc error pre-existing di musyrif/route.ts (file tak
+  disentuh; tertutup ignoreBuildErrors).

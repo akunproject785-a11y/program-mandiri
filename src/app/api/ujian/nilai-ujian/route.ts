@@ -4,10 +4,10 @@ import { requireAuth } from '@/lib/auth'
 import { bacaTahunAjaran } from '../../_lib/ujian'
 
 /**
- * Nilai Ujian per siswa — diisi SATU KALI selama tahun ajaran + semester aktif,
- * bukan form input berulang tiap ujian. Penyimpanan: satu Setting JSON per periode
- * (key "nilai_ujian:{ta}:{semester}" → { [siswaId]: nilai }). Setelah tersimpan,
- * nilai siswa terkunci (POST ulang untuk siswa sama ditolak 409).
+ * Nilai Ujian per siswa — SATU nilai per siswa selama tahun ajaran + semester
+ * aktif. Penyimpanan: satu Setting JSON per periode
+ * (key "nilai_ujian:{ta}:{semester}" → { [siswaId]: nilai }). Nilai tersimpan
+ * selalu TAMPIL di form dan dapat DIEDIT lalu disimpan ulang (overwrite).
  */
 
 function kunciPeriode(ta: string, semester: number | null): string {
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** POST /api/ujian/nilai-ujian { siswaId, nilai, semester } — sekali per TA+semester. */
+/** POST /api/ujian/nilai-ujian { siswaId, nilai, semester } — simpan/perbarui nilai. */
 export async function POST(request: Request) {
   try {
     const auth = await requireAuth()
@@ -74,12 +74,7 @@ export async function POST(request: Request) {
     }
     const kunci = kunciPeriode(ta, semester)
     const map = await bacaMap(kunci)
-    if (map[siswaId] !== undefined) {
-      return NextResponse.json(
-        { error: 'Nilai ujian siswa ini sudah diisi untuk semester ini dan terkunci', nilai: map },
-        { status: 409 }
-      )
-    }
+    // Nilai sudah ada → diperbarui (edit); belum ada → disimpan. Selalu overwrite.
     map[siswaId] = nilai
     const value = JSON.stringify(map)
     await db.setting.upsert({ where: { key: kunci }, create: { key: kunci, value }, update: { value } })
