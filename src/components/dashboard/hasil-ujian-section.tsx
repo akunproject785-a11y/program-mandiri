@@ -141,6 +141,7 @@ function htmlSertifikat(o: {
   .sertifikat img.bg {
     position: absolute;
     inset: 0;
+    z-index: 1;
     width: 100%;
     height: 100%;
     object-fit: fill;
@@ -150,32 +151,38 @@ function htmlSertifikat(o: {
   }
   .isian {
     position: absolute;
+    z-index: 2;
     left: 16%;
     right: 16%;
     text-align: center;
-    color: #1f1b16;
+    color: #000;
     font-weight: bold;
     transform: translateY(-50%);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .baris-1 { top: 39.6%; font-size: 24px; letter-spacing: 0.4px; }
-  .baris-2 { top: 51.3%; font-size: 21px; }
-  .baris-3 { top: 62.7%; font-size: 21px; }
+  .baris-2 { top: 51.3%; font-size: 22px; }
+  .baris-3 { top: 62.7%; font-size: 22px; }
   .tanggal-cetak {
     position: absolute;
-    left: 47.4%;
-    width: 9%;
+    z-index: 2;
+    left: 47.2%;
+    width: 9.2%;
     top: 70.75%;
     transform: translateY(-50%);
     text-align: center;
-    color: #2b2418;
+    color: #000;
     font-style: italic;
-    font-weight: normal;
-    font-size: 13.5px;
+    font-weight: bold;
+    font-size: 14px;
     line-height: 1;
     white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 </style>
 </head><body>
