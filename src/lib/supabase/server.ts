@@ -9,26 +9,43 @@ import { createServerClient } from '@supabase/ssr'
  * refresh token tetap ditangani middleware.
  */
 export async function createSupabaseServerClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.warn('[AI Studio] Supabase not connected — using mock auth client')
+    return {
+      auth: {
+        getUser: async () => ({ data: { user: null }, error: null }),
+        signInWithPassword: async () => ({
+          data: { user: null, session: null },
+          error: { message: 'Layanan autentikasi belum dikonfigurasi' },
+        }),
+        signOut: async () => ({ error: null }),
+        updateUser: async () => ({
+          data: { user: null },
+          error: { message: 'Layanan autentikasi belum dikonfigurasi' },
+        }),
+      },
+    } as unknown as ReturnType<typeof createServerClient>
+  }
+
   const cookieStore = await cookies()
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
-          } catch {
-            // Dipanggil dari Server Component — abaikan; middleware yang men-set.
-          }
-        },
+  return createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll()
       },
-    }
-  )
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          )
+        } catch {
+          // Dipanggil dari Server Component — abaikan; middleware yang men-set.
+        }
+      },
+    },
+  })
 }

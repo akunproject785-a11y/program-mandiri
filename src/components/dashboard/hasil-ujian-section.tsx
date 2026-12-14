@@ -349,7 +349,7 @@ export default function HasilUjianSection() {
       logo: logoUrl,
       watermark: watermarkUrl,
     })
-  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, data])
+  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, nilaiUjianMap, data])
 
   const urlRaport = useMemo(
     () => (htmlRaportLive ? URL.createObjectURL(new Blob([htmlRaportLive], { type: 'text/html' })) : ''),

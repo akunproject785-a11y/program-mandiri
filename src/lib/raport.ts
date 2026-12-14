@@ -225,7 +225,8 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
     typeof o.nilaiUjian === 'number' && Number.isFinite(o.nilaiUjian) ? o.nilaiUjian : null
   /** Nilai akhir per TP: rata proses & nilai ujian; tanpa nilai ujian → nilai proses. */
   const nilaiRata = (tp: number) => (nilaiUjian === null ? tp : (tp + nilaiUjian) / 2)
-  const predikatRata = predikatDari(nilaiRata(rata)).toUpperCase()
+  const nilaiAkhir = nilaiRata(rata)
+  const predikatRata = predikatDari(nilaiAkhir).toUpperCase()
   // Semester: pilihan admin saat publikasi TA aktif (semesterTa) — fallback ke
   // tanggal ujian terakhir siswa (data), lalu tanggal cetak.
   const semester =
@@ -235,19 +236,27 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
         ? 'II (DUA)'
         : semesterDari(o.tanggalUjianAkhir || o.tanggalCetak)
 
-  const barisTabel = o.rows
+  const barisTp = o.rows
     .map(
       (r, i) => `<tr>
       <td style="text-align:center">${i + 1}</td>
-      <td>${esc(kalimatKompetensi(r.kompetensi))}</td>
+      <td style="text-align:left">${esc(kalimatKompetensi(r.kompetensi))}</td>
       <td style="text-align:center">${esc(formatNilai2(r.nilai))}</td>
-      <td style="text-align:center">${nilaiUjian === null ? '-' : esc(formatNilai2(nilaiUjian))}</td>
-      <td style="text-align:center;font-weight:bold">${esc(formatNilai2(nilaiRata(r.nilai)))}</td>
-      <td style="text-align:center">${esc(predikatDari(nilaiRata(r.nilai)))}</td>
-      <td style="text-align:justify">${esc(prefixDeskripsi(nilaiRata(r.nilai)) + teksDeskripsi(r.kompetensi))}.</td>
+      <td style="text-align:center">${esc(predikatDari(r.nilai))}</td>
+      <td style="text-align:left">${esc(prefixDeskripsi(r.nilai) + teksDeskripsi(r.kompetensi))}.</td>
     </tr>`
     )
     .join('')
+
+  const barisUjian = `<tr>
+      <td style="text-align:center">${o.rows.length + 1}</td>
+      <td style="text-align:left">Nilai Ujian</td>
+      <td style="text-align:center">${nilaiUjian === null ? '-' : esc(formatNilai2(nilaiUjian))}</td>
+      <td style="text-align:center">${nilaiUjian === null ? '-' : esc(predikatDari(nilaiUjian))}</td>
+      <td></td>
+    </tr>`
+
+  const barisTabel = barisTp + barisUjian
 
   const keteranganNilai = [
     ['90 - 100', 'Mumtaz'],
@@ -273,9 +282,9 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   .identitas { margin-bottom: 12px; font-size: 13px; }
   .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
   .identitas .lbl { width: 105px; }
-  .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; }
-  .tabel-utama th { text-align: center; font-size: 12.5px; padding: 5px 6px; }
-  .tabel-utama td { font-size: 12.5px; padding: 6px 8px; }
+  .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; vertical-align: middle; }
+  .tabel-utama th { text-align: center; font-size: 12.5px; padding: 6px; font-weight: bold; }
+  .tabel-utama td { font-size: 12.5px; padding: 6px 8px; line-height: 1.35; }
   .bawah-raport { margin-top: 12px; page-break-inside: avoid; }
   .bawah-raport td { border: none; vertical-align: top; }
   .nilai-akhir { margin-top: 10px; page-break-inside: avoid; }
@@ -341,21 +350,17 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   </table>
   <table class="tabel-utama">
     <thead><tr>
-      <th style="width:26px">NO</th>
-      <th>KOMPETENSI</th>
-      <th style="width:46px">NILAI<br/>TP</th>
-      <th style="width:46px">NILAI<br/>UJIAN</th>
-      <th style="width:52px">NILAI<br/>RATA-RATA</th>
-      <th style="width:62px">PREDIKAT</th>
-      <th style="width:34%">DESKRIPSI</th>
+      <th style="width:34px">NO</th>
+      <th style="width:27%">KOMPETENSI</th>
+      <th style="width:62px">NILAI</th>
+      <th style="width:88px">PREDIKAT</th>
+      <th>DESKRIPSI</th>
     </tr></thead>
     <tbody>
       ${barisTabel}
       <tr>
-        <td></td>
-        <td style="text-align:center;font-weight:bold">NILAI RATA-RATA</td>
-        <td colspan="2" style="text-align:center"></td>
-        <td style="text-align:center;font-weight:bold">${esc(formatNilai2(nilaiRata(rata)))}</td>
+        <td colspan="2" style="text-align:center;font-weight:bold">NILAI RATA - RATA</td>
+        <td style="text-align:center;font-weight:bold">${esc(formatNilai2(nilaiAkhir))}</td>
         <td colspan="2" style="text-align:center;font-weight:bold">${esc(predikatRata)}</td>
       </tr>
     </tbody>

@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Standalone hanya untuk menjalankan server produksi di luar Vercel
-  // (lokal/sandbox). Vercel memakai output default Next.js.
-  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
+  output: "standalone",
+  allowedDevOrigins: [
+    "**.run.app",
+    "**.googleusercontent.com",
+    "**.google.com",
+    "127.0.0.1",
+  ],
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
