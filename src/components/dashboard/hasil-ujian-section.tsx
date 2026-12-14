@@ -207,17 +207,6 @@ export default function HasilUjianSection() {
   // Nilai ujian semesteran (peta siswaId → nilai) untuk kolom NILAI UJIAN raport;
   // periode aktif dari API yang sama dengan input nilai di section Ujian musyrif.
   const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
-  useEffect(() => {
-    let mounted = true
-    api<{ nilai: Record<string, number> }>('/api/ujian/nilai-ujian')
-      .then((d) => {
-        if (mounted) setNilaiUjianMap(d.nilai ?? {})
-      })
-      .catch(() => {})
-    return () => {
-      mounted = false
-    }
-  }, [])
   const iframeRaportRef = useRef<HTMLIFrameElement>(null)
 
   // Dokumen cetak dimuat lewat Blob URL (bukan atribut srcdoc — beberapa
@@ -232,7 +221,13 @@ export default function HasilUjianSection() {
   const muat = useCallback(() => {
     setLoading(true)
     api<HasilUjianData>('/api/ujian/hasil')
-      .then(setData)
+      .then((d) => {
+        setData(d)
+        const qSem = d.semester === 1 || d.semester === 2 ? `?semester=${d.semester}` : ''
+        api<{ nilai: Record<string, number> }>(`/api/ujian/nilai-ujian${qSem}`)
+          .then((n) => setNilaiUjianMap(n.nilai ?? {}))
+          .catch(() => {})
+      })
       .catch((err: Error) => toast.error(err.message))
       .finally(() => setLoading(false))
     api<RaportConfig>('/api/ujian/raport-config')

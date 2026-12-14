@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
-import { bacaTahunAjaran } from '../../_lib/ujian'
+import { bacaTaAktif } from '../../_lib/ujian'
 
 /**
  * Nilai Ujian per siswa — SATU nilai per siswa selama tahun ajaran + semester
@@ -38,10 +38,12 @@ export async function GET(request: Request) {
     if (auth.user.role !== 'musyrif') {
       return NextResponse.json({ error: 'Hanya musyrif yang dapat mengakses nilai ujian' }, { status: 403 })
     }
-    const ta = await bacaTahunAjaran()
+    const taAktif = await bacaTaAktif()
+    const ta = taAktif?.label ?? ''
     if (!ta) return NextResponse.json({ nilai: {} })
     const semParam = new URL(request.url).searchParams.get('semester')
-    const semester = semParam === '1' || semParam === '2' ? Number(semParam) : null
+    const semester =
+      semParam === '1' || semParam === '2' ? Number(semParam) : (taAktif?.semester ?? null)
     const nilai = await bacaMap(kunciPeriode(ta, semester))
     return NextResponse.json({ nilai })
   } catch (err) {
@@ -58,13 +60,17 @@ export async function POST(request: Request) {
     if (auth.user.role !== 'musyrif') {
       return NextResponse.json({ error: 'Hanya musyrif yang dapat mengisi nilai ujian' }, { status: 403 })
     }
-    const ta = await bacaTahunAjaran()
+    const taAktif = await bacaTaAktif()
+    const ta = taAktif?.label ?? ''
     if (!ta) {
       return NextResponse.json({ error: 'Tahun ajaran belum diatur admin — hubungi admin' }, { status: 403 })
     }
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     const siswaId = typeof body?.siswaId === 'string' ? body.siswaId : ''
-    const semester = body?.semester === 1 || body?.semester === 2 ? body.semester : null
+    const semester =
+      body?.semester === 1 || body?.semester === 2
+        ? body.semester
+        : (taAktif?.semester ?? null)
     const nilai = Number(body?.nilai)
     if (!siswaId) {
       return NextResponse.json({ error: 'siswaId wajib diisi' }, { status: 400 })
