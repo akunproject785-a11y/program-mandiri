@@ -900,3 +900,11 @@ Agent: Z.ai (main)
   10mm → 16mm (naik ±6mm).
 - SS: download/ss-cover-logo-besar.png (Playwright @2x) — logo besar penuh,
   identitas terangkat, watermark & kotak program tak bergeser.
+
+Task ID: 71 — nama ketua program diubah
+Agent: Z.ai (main)
+- KETUA_PROGRAM.nama (hasil-ujian-section.tsx) & ketuaNama pratinjau:
+  'Ust. M. Ridwan S., M.Pd.' → 'M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT.' (NIP tetap '-').
+- Verifikasi: blok TTD raport — nama baru wrap rapi 2 baris di bawah garis,
+  NIP. - ; SS download/ss-ttd-ketua-baru.png & ss-raport-ketua-baru.png.
+- Catatan lingkungan: download/ hilang (sandbox recycle) — dibuat ulang.

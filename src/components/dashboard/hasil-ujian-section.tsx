@@ -41,7 +41,7 @@ const JUMLAH_SERTIFIKAT = 3
 
 /** Konfigurasi raport kosong — dipakai bila GET pengaturan belum tersedia. */
 // Identitas Ketua Program Qur'an dipermanenkan (tak lagi diatur admin).
-const KETUA_PROGRAM = { nama: 'Ust. M. Ridwan S., M.Pd.', nip: '-' }
+const KETUA_PROGRAM = { nama: 'M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT.', nip: '-' }
 
 const CFG_KOSONG: RaportConfig = {
   catatan: {},

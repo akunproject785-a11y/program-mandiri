@@ -67,7 +67,7 @@ const html = htmlRaportBaru({
   catatan:
     'Hafalan ananda sudah lumayan bagus akan tetapi perlu penguatan hafalan, diharapkan untuk selalu menjaga hafalan ketika di rumah nanti. Baarakallahu Fiik.',
   kota: 'Sukoharjo',
-  ketuaNama: 'Ust. M. Ridwan S., M.Pd.',
+  ketuaNama: 'M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT.',
   ketuaNip: '-',
   kop1: 'Kantor Kementrian Agama Kota Sukoharjo',
   kop2: 'Madrasah Ibtidaiyah Negeri (MIN) 6 Sukoharjo',
