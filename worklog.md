@@ -1004,3 +1004,19 @@ Agent: Z.ai (main)
   nilaiUjianMap + fetch GET /api/ujian/nilai-ujian (pola sama dgn
   ujian-musyrif-section) utk kolom NILAI UJIAN raport.
 - Regresi: eslint ✓ build ✓; test-raport-null tetap lolos.
+
+Task ID: 81 — deployment macet sejak vercel.json (fb12a13); di-revert
+Agent: Z.ai (main)
+- Bukti: 42f0bfa & 5cec19b (fix crash raport) TIDAK muncul di bundle produksi
+  (marker catatan?. absen; diag masih kena ReferenceError lama) → alias tidak
+  bergeser sejak fb12a13 yang menambah vercel.json skewProtectionMaxAge.
+- Aksi: hapus vercel.json agar fix ter-deploy. Skew protection nanti diaktifkan
+  via dashboard Vercel (Project Settings), bukan vercel.json.
+
+Task ID: 82 — VERIFIKASI FINAL: dialog raport produksi SEHAT
+Agent: Z.ai (main)
+- Deploy 1d9a1c2 (revert vercel.json) membawa fix 42f0bfa+5cec19b: marker
+  catatan?. = 1 di bundle ✓.
+- Diag produksi (nazar, punya data): Hasil Ujian → tombol Raport → dialog
+  "Raport — Abdul Malik" terbuka, pratinjau cover + catatan + tombol Cetak
+  tampil, TIDAK ADA pageerror. Bukti: download/ss-raport-dialog-produksi.png.
