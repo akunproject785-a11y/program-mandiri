@@ -299,9 +299,9 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   .box-catatan .isi { padding: 9px 11px; font-size: 12.5px; text-align: justify; min-height: 96px; }
   .ket-nilai { font-size: 12.5px; }
   .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
-  .ttd { margin-top: 22px; font-size: 13px; page-break-inside: avoid; }
+  .ttd { margin-top: 12px; font-size: 13px; page-break-inside: avoid; width: 100%; }
   .ttd td { border: none; padding: 0 6px; }
-  .ttd .garis { margin: 48px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 200px; text-align: center; }
+  .ttd .garis { margin: 78px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 195px; max-width: 100%; text-align: center; }
   .page.cover { padding: 18mm 18mm 14mm; }
   .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
   .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
@@ -385,11 +385,11 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   </table>
   <table class="ttd">
     <tr>
-      <td style="width:24%;vertical-align:top">
+      <td style="width:30%;vertical-align:top;text-align:center">
         Wali Murid
-        <div class="garis" style="margin-top:80px">&nbsp;</div>
+        <div class="garis" style="margin-top:96px">&nbsp;</div>
       </td>
-      <td style="width:44%;vertical-align:bottom;text-align:center;padding-top:56px">
+      <td style="width:38%;vertical-align:bottom;text-align:center;padding-top:40px">
         Mengetahui,<br/>Ketua Program Qur'an
         ${o.ketuaNama
           ? `<div class="garis" style="width:max-content;max-width:100%;white-space:nowrap;font-size:12.5px;margin-left:auto;margin-right:auto">${esc(o.ketuaNama)}</div>`
