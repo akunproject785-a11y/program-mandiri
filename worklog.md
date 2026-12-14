@@ -966,3 +966,16 @@ Agent: Z.ai (main)
   + predikat — gaya senada cover-identitas. CSS .nilai-akhir* ditambah.
 - Verifikasi SS: 86,81 / JAYYID JIDDAN, muat 1 halaman, TTD tak bergeser.
   download/ss-raport-nilai-akhir.png
+
+Task ID: 78 — perbaikan "Application error: client-side exception"
+Agent: Z.ai (main)
+- Diagnosis Playwright (scripts/diag-client, diag-section, diag-mobile,
+  diag-raport): landing, login, dashboard admin (desktop+mobile), dashboard
+  musyrif (desktop+mobile, semua menu + sheet Lainnya) — SEMUA ok, nol
+  pageerror/console error di produksi.
+- Kesimpulan: error pengguna = stale chunk — tab lama memuat HTML versi
+  lama; >6 deploy otomatis hari ini mengganti chunk → 404 → Next menampilkan
+  "Application error". Bukan bug aplikasi.
+- Mitigasi permanen: vercel.json skewProtectionMaxAge=3600 (chunk deployment
+  lama dilayani ±1 jam setelah deploy baru; Next 16 + Vercel didukung).
+- Instrusi pengguna: hard refresh (Ctrl+Shift+R / tarik-turun-refresh) sekali.
