@@ -140,9 +140,16 @@ type OpsiRaport = {
   logoKanan?: string | null
   /** Gabungan dua logo lembaga untuk pojok kiri atas cover; null = memakai logo utama. */
   logoCover?: string | null
+  /** Gambar kop instansi utuh (data URI / URL) menggantikan kop HTML bila tersedia. */
+  kopBanner?: string | null
 }
 
 function kopInstansi(o: OpsiRaport): string {
+  if (o.kopBanner) {
+    return `<div style="margin:0 -13mm;width:calc(100% + 26mm)">
+      <img src="${o.kopBanner}" alt="Kop Instansi" style="display:block;width:100%;height:auto" />
+    </div>`
+  }
   // Header persis contoh lembaga: dua logo kiri (Kemenag + madrasah), teks tengah
   // dengan PROGRAM besar tinta gelap, logo Oemah Pecinta Qur'an menempel tepi kanan,
   // garis dekoratif berkotak mulai dari tepi kiri halaman. Proporsi & posisi diukur

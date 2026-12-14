@@ -191,6 +191,8 @@ export default function HasilUjianSection() {
   const [kopOemah, setKopOemah] = useState<string | null>(null)
   // Gabungan dua logo lembaga untuk pojok kiri atas cover raport.
   const [coverLogo, setCoverLogo] = useState<string | null>(null)
+  // Gambar kop instansi utuh untuk header halaman 2 raport.
+  const [kopBanner, setKopBanner] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -247,11 +249,13 @@ export default function HasilUjianSection() {
       bacaDataUri('/images/kop-kemenag.png'),
       bacaDataUri('/images/kop-oemah.png'),
       bacaDataUri('/images/cover-logo-gabungan.png'),
-    ]).then(([logo, kemenag, oemah, cover]) => {
+      bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
+    ]).then(([logo, kemenag, oemah, cover, banner]) => {
       if (logo) setLogoUrl(logo)
       setKopKemenag(kemenag)
       setKopOemah(oemah)
       setCoverLogo(cover)
+      setKopBanner(banner)
     })
   }, [])
 
@@ -345,8 +349,13 @@ export default function HasilUjianSection() {
       kopAlamat: formKop.kopAlamat,
       logo: logoUrl,
       watermark: watermarkUrl,
+      kopBanner:
+        kopBanner ||
+        (typeof window !== 'undefined'
+          ? `${window.location.origin}/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png`
+          : null),
     })
-  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, nilaiUjianMap, data])
+  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, kopBanner, nilaiUjianMap, data])
 
   const urlRaport = useMemo(
     () => (htmlRaportLive ? URL.createObjectURL(new Blob([htmlRaportLive], { type: 'text/html' })) : ''),
