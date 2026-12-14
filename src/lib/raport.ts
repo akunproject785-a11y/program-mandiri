@@ -308,12 +308,13 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   /* Watermark di tengah ruang cover, proporsional terhadap jarak judul & identitas. */
   .cover-watermark { position: absolute; top: 47%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
   .cover-watermark img { width: 62%; opacity: .22; }
-  /* Identitas cover: font hitam semua tanpa border agar bersih saat dicetak. */
-  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; border: none; }
-  .cover-identitas td { padding: 8px 0; font-size: 15.5px; color: #000; border: none; }
-  .cover-identitas .lbl { background: transparent; color: #000; font-weight: bold; text-align: center; width: 50mm; padding: 9px 0; font-size: 14.5px; letter-spacing: 1.5px; border: none; }
-  .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; color: #000; border: none; }
-  .cover-identitas .val { border: none; color: #000; text-align: center; font-weight: bold; padding: 9px 6px; }
+  /* Identitas cover: kotak luar saja dengan font hitam semua tanpa border dalam. */
+  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; border: 2px solid #111; border-radius: 6px; padding: 10px 18px; }
+  .cover-identitas table { width: 100%; border: none; border-collapse: collapse; }
+  .cover-identitas td { padding: 7px 0; font-size: 15.5px; color: #000; border: none; }
+  .cover-identitas .lbl { background: transparent; color: #000; font-weight: bold; text-align: left; width: 46mm; padding: 7px 6px; font-size: 14.5px; letter-spacing: 1.2px; border: none; }
+  .cover-identitas .titik { width: 8mm; text-align: center; font-weight: bold; color: #000; border: none; }
+  .cover-identitas .val { border: none; color: #000; text-align: left; font-weight: bold; padding: 7px 8px; }
 `)}</style>
 </head><body>
 
@@ -325,11 +326,13 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   </tr></table>
   <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>
   <div class="cover-watermark">${o.watermark || o.logo ? `<img src="${o.watermark || o.logo}" alt="" />` : ''}</div>
-  <table class="cover-identitas" style="border:none">
-    <tr><td class="lbl">NAMA SISWA</td><td class="titik">:</td><td class="val">${esc(o.nama)}</td></tr>
-    <tr><td class="lbl">NOMOR INDUK</td><td class="titik">:</td><td class="val">${esc(o.nis || '-')}</td></tr>
-    <tr><td class="lbl">KELAS</td><td class="titik">:</td><td class="val">${esc(o.kelas || '-')}</td></tr>
-  </table>
+  <div class="cover-identitas">
+    <table>
+      <tr><td class="lbl">NAMA SISWA</td><td class="titik">:</td><td class="val">${esc(o.nama)}</td></tr>
+      <tr><td class="lbl">NOMOR INDUK</td><td class="titik">:</td><td class="val">${esc(o.nis || '-')}</td></tr>
+      <tr><td class="lbl">KELAS</td><td class="titik">:</td><td class="val">${esc(o.kelas || '-')}</td></tr>
+    </table>
+  </div>
 </div>
 
 <!-- ============ HALAMAN 2: ISI RAPORT ============ -->
