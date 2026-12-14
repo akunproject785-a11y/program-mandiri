@@ -61,7 +61,7 @@ export async function GET() {
     const [aktif, taAktif, musyrif] = await Promise.all([
       bacaUjianAktif(),
       bacaTaAktif(),
-      db.musyrif.findUnique({ where: { id: musyrifId }, select: { namaLengkap: true } }),
+      db.musyrif.findUnique({ where: { id: musyrifId }, select: { namaLengkap: true, nik: true } }),
     ])
     const tahunAjaran = taAktif?.label ?? ''
     if (!aktif || !tahunAjaran) {
@@ -70,6 +70,7 @@ export async function GET() {
         tahunAjaran,
         semester: taAktif?.semester ?? null,
         musyrifNama: musyrif?.namaLengkap ?? '',
+        musyrifNik: musyrif?.nik ?? '',
         items: [],
       })
     }
@@ -132,6 +133,7 @@ export async function GET() {
       tahunAjaran,
       semester: taAktif?.semester ?? null,
       musyrifNama: musyrif?.namaLengkap ?? '',
+      musyrifNik: musyrif?.nik ?? '',
       items,
     })
   } catch (e) {

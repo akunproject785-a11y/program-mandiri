@@ -112,6 +112,7 @@ type OpsiRaport = {
   program: string
   halaqoh: string
   musyrif: string
+  musyrifNik?: string
   ta: string
   tanggalCetak: string
   /** Rata-rata nilai per TP (kompetensi), urut sesuai TP. */
@@ -211,6 +212,7 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
     program: S(opsi.program),
     halaqoh: S(opsi.halaqoh),
     musyrif: S(opsi.musyrif),
+    musyrifNik: S(opsi.musyrifNik),
     ta: S(opsi.ta),
     tanggalCetak: S(opsi.tanggalCetak),
     catatan: S(opsi.catatan),
@@ -402,6 +404,7 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
       <td style="width:32%;vertical-align:top;text-align:center">
         ${esc(o.kota)}${o.kota ? ', ' : ''}${esc(formatTanggalCetak(o.tanggalCetak))}<br/>Musyrif / Musyrifah
         <div class="garis">${esc(o.musyrif || '\u00a0')}</div>
+        <div style="font-size:12px">NIK. ${esc(o.musyrifNik || '-')}</div>
       </td>
     </tr>
   </table>

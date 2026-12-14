@@ -449,6 +449,7 @@ export interface HasilUjianData {
   /** Semester TA aktif yang dipilih admin saat publikasi — kolom SEMESTER raport. */
   semester: number | null
   musyrifNama: string
+  musyrifNik?: string
   /** Terurut nilai tertinggi; 3 teratas layak mencetak sertifikat. */
   items: HasilUjianItem[]
 }

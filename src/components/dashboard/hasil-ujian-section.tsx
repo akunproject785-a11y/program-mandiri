@@ -357,6 +357,7 @@ export default function HasilUjianSection() {
       program: raportItem.program,
       halaqoh: raportItem.halaqohNama,
       musyrif: data?.musyrifNama ?? '',
+      musyrifNik: data?.musyrifNik ?? '',
       ta: data?.tahunAjaran ?? '',
       semesterTa: data?.semester ?? null,
       logoKemenag: kopKemenag,
