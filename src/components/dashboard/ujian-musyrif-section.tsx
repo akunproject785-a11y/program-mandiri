@@ -60,6 +60,9 @@ function hariIniWib(): string {
 /** Target gabungan untuk dialog konfirmasi hapus (ujian atau TP). */
 type HapusTarget = { jenis: 'ujian'; data: UjianItem } | { jenis: 'tp'; id: string; teks: string }
 
+/** Jenis ujian default untuk catatan batch — kolom input jenis dihapus dari UI. */
+const JENIS_UJIAN_DEFAULT = 'Ujian Semester'
+
 export default function UjianMusyrifSection() {
   const [data, setData] = useState<UjianMusyrifData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -80,9 +83,7 @@ export default function UjianMusyrifSection() {
   // ---- Tahap 2: ujian siswa dalam bentuk LIST seluruh siswa halaqoh ----
   // nilaiList[siswaId][tpId] = input nilai (string kosong = belum diisi);
   // baris siswa yang tidak diisi satu pun TP dilewati saat menyimpan.
-  const [tanggal, setTanggal] = useState(hariIniWib())
-  const [jenis, setJenis] = useState('')
-  const [bab, setBab] = useState('')
+  const [tanggal] = useState(hariIniWib())
   const [nilaiList, setNilaiList] = useState<Record<string, Record<string, string>>>({})
   // Nilai Ujian per siswa — diisi SEKALI per tahun ajaran + semester (terkunci setelahnya).
   const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
@@ -265,10 +266,6 @@ export default function UjianMusyrifSection() {
   // ---- Simpan SELURUH baris lengkap sekaligus (endpoint batch) ----
   const submit = async () => {
     if (!gateTerbuka) return
-    if (!jenis.trim()) {
-      toast.error('Jenis ujian wajib diisi')
-      return
-    }
     if (barisParsial.length > 0) {
       toast.error(`Nilai ${barisParsial.join(', ')} belum lengkap — isi semua TP atau kosongkan barisnya`)
       return
@@ -293,7 +290,7 @@ export default function UjianMusyrifSection() {
       if (rows.length > 0) {
         const hasil = await api<{ ujian: UjianItem[]; jumlah: number }>('/api/ujian/musyrif/batch', {
           method: 'POST',
-          body: { tanggal, jenis: jenis.trim(), bab: bab.trim() || undefined, rows },
+          body: { tanggal, jenis: JENIS_UJIAN_DEFAULT, rows },
         })
         setData((prev) => (prev ? { ...prev, items: [...hasil.ujian, ...prev.items] } : prev))
         jumlah = hasil.jumlah
@@ -323,10 +320,8 @@ export default function UjianMusyrifSection() {
           : jumlah > 0
             ? `${jumlah} ujian siswa tercatat`
             : `Nilai Ujian ${nilaiUjianTersimpan} siswa tersimpan (terkunci semester ini)`,
-        { description: `${jenis.trim()} — tahun ajaran & semester aktif` }
+        { description: `${JENIS_UJIAN_DEFAULT} — tahun ajaran & semester aktif` }
       )
-      setJenis('')
-      setBab('')
       setNilaiList({})
       setNilaiUjianInput({})
     } catch (err) {
@@ -584,41 +579,17 @@ export default function UjianMusyrifSection() {
           <CardContent className="space-y-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 font-medium">
-                <Plus className="h-4 w-4" /> Catat Ujian — Semua Siswa Halaqoh
+                <Plus className="h-4 w-4" /> Input Nilai Ujian
               </p>
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                 {data.siswa.length} siswa
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Isi nilai TP langsung pada tabel di bawah — tanpa memilih siswa satu per satu. Baris
-              yang dibiarkan kosong dilewati; sisanya disimpan sekaligus dengan tanggal, jenis, dan
-              bab yang sama.
+              Isi nilai TP per siswa pada tabel — satu kolom untuk setiap TP yang diinput — lalu
+              Nilai Ujian (sekali per semester, terkunci setelah tersimpan). Nilai Rata-rata
+              terhitung otomatis dari rata TP dan Nilai Ujian. Baris yang dibiarkan kosong dilewati.
             </p>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Tanggal ujian (semua siswa)</p>
-                <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Jenis ujian (semua siswa)</p>
-                <Input
-                  placeholder="mis. Pelajaran, Mutqin, Ziyadah"
-                  value={jenis}
-                  maxLength={100}
-                  onChange={(e) => setJenis(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Bab / hafalan (opsional)</p>
-                <Input
-                  placeholder="mis. Juz 30 — An-Naba' 1–20"
-                  value={bab}
-                  maxLength={200}
-                  onChange={(e) => setBab(e.target.value)}
-                />
-              </div>
-            </div>
 
             {data.siswa.length === 0 ? (
               <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
@@ -635,18 +606,30 @@ export default function UjianMusyrifSection() {
                           TP{i + 1}
                         </th>
                       ))}
-                      <th className="px-2 py-2 text-center font-medium">Rata</th>
                       <th
                         className="px-3 py-2 font-medium"
                         title="Diisi sekali saja selama tahun ajaran & semester aktif — setelah tersimpan terkunci"
                       >
                         Nilai Ujian
                       </th>
+                      <th
+                        className="px-3 py-2 font-medium"
+                        title="Rata-rata nilai TP dan Nilai Ujian — sama dengan NILAI RATA-RATA di raport"
+                      >
+                        Rata-Rata
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.siswa.map((s) => {
                       const rata = rataBaris(s.id)
+                      // Nilai ujian efektif: tersimpan (terkunci) atau yang sedang diketik.
+                      const nUInput = (nilaiUjianInput[s.id] ?? '').trim()
+                      const nU =
+                        nilaiUjianMap[s.id] ??
+                        (nUInput !== '' && Number.isFinite(Number(nUInput)) ? Number(nUInput) : null)
+                      const rataGabungan =
+                        rata !== null && nU !== null ? (rata + nU) / 2 : rata !== null ? rata : nU
                       return (
                         <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
                           <td className="whitespace-nowrap px-3 py-2">
@@ -667,13 +650,6 @@ export default function UjianMusyrifSection() {
                               />
                             </td>
                           ))}
-                          <td className="px-2 py-2 text-center">
-                            {rata !== null ? (
-                              <NilaiUjianBadge nilai={rata} />
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </td>
                           <td className="px-3 py-2">
                             {nilaiUjianMap[s.id] !== undefined ? (
                               <div className="flex items-center gap-1.5" title="Sudah diisi semester ini — terkunci">
@@ -693,6 +669,13 @@ export default function UjianMusyrifSection() {
                                 }
                                 aria-label={`Nilai ujian ${s.nama}`}
                               />
+                            )}
+                          </td>
+                          <td className="px-2 py-2 text-center">
+                            {rataGabungan !== null && Number.isFinite(rataGabungan) ? (
+                              <NilaiUjianBadge nilai={rataGabungan} />
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </td>
                         </tr>

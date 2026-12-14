@@ -1020,3 +1020,15 @@ Agent: Z.ai (main)
 - Diag produksi (nazar, punya data): Hasil Ujian → tombol Raport → dialog
   "Raport — Abdul Malik" terbuka, pratinjau cover + catatan + tombol Cetak
   tampil, TIDAK ADA pageerror. Bukti: download/ss-raport-dialog-produksi.png.
+
+Task ID: 83 — redesign "Catat Ujian" → "Input Nilai Ujian"
+Agent: Z.ai (main)
+- Judul blok: "Catat Ujian — Semua Siswa Halaqoh" → "Input Nilai Ujian".
+- HAPUS 3 field: Tanggal ujian / Jenis ujian / Bab-hafalan (semua siswa).
+  API batch tetap butuh tanggal+jenis → kirim default: tanggal hari ini (WIB),
+  jenis konstanta JENIS_UJIAN_DEFAULT="Ujian Semester"; bab tidak dikirim.
+- Kolom tabel baru: Siswa | TP1..TPn (dinamis sesuai jumlah TP) | Nilai Ujian
+  (lock bila sudah tersimpan) | RATA-RATA = (rata TP + Nilai Ujian)/2 — live
+  terhitung saat mengetik; bila salah satu kosong tampil nilai yang ada.
+- State jenis/bab/setTanggal dihapus; toast description pakai default.
+- eslint ✓ tsc ✓ build ✓.
