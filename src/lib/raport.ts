@@ -302,25 +302,26 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   .ttd { margin-top: 22px; font-size: 13px; page-break-inside: avoid; }
   .ttd td { border: none; padding: 0 6px; }
   .ttd .garis { margin: 48px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 200px; text-align: center; }
-  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 7px 30px; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
-  .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 20px; line-height: 1.55; }
-  /* Watermark tepat di tengah halaman (vertikal + horizontal), ukuran besar. */
-  .cover-watermark { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
-  .cover-watermark img { width: 70%; opacity: .22; }
-  /* Identitas cover: blok dibatasi lebar 156mm lalu diteruskan ke tengah halaman. */
-  .cover-identitas { position: absolute; bottom: 16mm; left: 0; right: 0; margin: 0 auto; width: 156mm; }
-  .cover-identitas td { padding: 8px 0; font-size: 16px; }
-  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 52mm; padding: 9px 0; font-size: 15px; letter-spacing: 1.5px; }
+  .page.cover { padding: 18mm 18mm 14mm; }
+  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
+  .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
+  /* Watermark di tengah ruang cover, proporsional terhadap jarak judul & identitas. */
+  .cover-watermark { position: absolute; top: 47%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
+  .cover-watermark img { width: 62%; opacity: .22; }
+  /* Identitas cover: agak lebih ke atas dari tepi bawah agar margin bawah lega. */
+  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; }
+  .cover-identitas td { padding: 8px 0; font-size: 15.5px; }
+  .cover-identitas .lbl { background: #111; color: #fff; font-weight: bold; text-align: center; width: 50mm; padding: 9px 0; font-size: 14.5px; letter-spacing: 1.5px; }
   .cover-identitas .titik { width: 10mm; text-align: center; font-weight: bold; }
-  .cover-identitas .val { border: 2px solid #111; text-align: center; font-weight: bold; padding: 9px 4px; }
+  .cover-identitas .val { border: 2px solid #111; text-align: center; font-weight: bold; padding: 9px 6px; }
 `)}</style>
 </head><body>
 
 <!-- ============ HALAMAN 1: COVER ============ -->
 <div class="page cover">
   <table style="border:none"><tr>
-    <td style="border:none;width:195px">${o.logoCover || o.logo ? `<img src="${o.logoCover || o.logo}" alt="Logo" style="width:190px;height:92px;object-fit:contain" />` : ''}</td>
-    <td style="border:none;text-align:right;vertical-align:top"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
+    <td style="border:none;width:145px;vertical-align:middle">${o.logoCover || o.logo ? `<img src="${o.logoCover || o.logo}" alt="Logo" style="width:140px;height:68px;object-fit:contain;display:block" />` : ''}</td>
+    <td style="border:none;text-align:right;vertical-align:middle"><span class="cover-kotak-program">${esc(o.program.toUpperCase() || "QUR'AN")}</span></td>
   </tr></table>
   <p class="cover-judul">LAPORAN HASIL BELAJAR SISWA<br/>${esc(judulCover2)}</p>
   <div class="cover-watermark">${o.watermark || o.logo ? `<img src="${o.watermark || o.logo}" alt="" />` : ''}</div>
