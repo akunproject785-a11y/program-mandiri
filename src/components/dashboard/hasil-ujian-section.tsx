@@ -204,6 +204,20 @@ export default function HasilUjianSection() {
     kopAlamat: '',
   })
   const [setelanLoading, setSetelanLoading] = useState(false)
+  // Nilai ujian semesteran (peta siswaId → nilai) untuk kolom NILAI UJIAN raport;
+  // periode aktif dari API yang sama dengan input nilai di section Ujian musyrif.
+  const [nilaiUjianMap, setNilaiUjianMap] = useState<Record<string, number>>({})
+  useEffect(() => {
+    let mounted = true
+    api<{ nilai: Record<string, number> }>('/api/ujian/nilai-ujian')
+      .then((d) => {
+        if (mounted) setNilaiUjianMap(d.nilai ?? {})
+      })
+      .catch(() => {})
+    return () => {
+      mounted = false
+    }
+  }, [])
   const iframeRaportRef = useRef<HTMLIFrameElement>(null)
 
   // Dokumen cetak dimuat lewat Blob URL (bukan atribut srcdoc — beberapa
@@ -279,7 +293,6 @@ export default function HasilUjianSection() {
       kopProgram: c.kopProgram,
       kopAlamat: c.kopAlamat,
     })
-    setBukaSetelan(false)
   }
 
   /** Simpan catatan + pengaturan kop & tanda tangan, lalu perbarui cache lokal. */

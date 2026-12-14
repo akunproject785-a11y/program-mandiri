@@ -993,3 +993,14 @@ Agent: Z.ai (main)
 - Test baru scripts/test-raport-null.ts: 5 kasus (normal, semua null, campur
   null+NaN, opsi opsional hilang, nilai string) — SEMUA LOLOS; pratinjau visual
   tidak berubah (SS 728715 byte, 2 halaman).
+
+Task ID: 80 — ROOT CAUSE crash dialog raport DITEMUKAN & DIREPRODUKSI
+Agent: Z.ai (main)
+- Reproduksi: akun nazar (punya data hasil ujian) → klik Raport →
+  "Application error" — pageerror: ReferenceError setBukaSetelan is not
+  defined & nilaiUjianMap is not defined (lolos build karena
+  typescript.ignoreBuildErrors=true; eslint TS tidak men-flag no-undef).
+- Fix: hasil-ujian-section — hapus sisa setBukaSetelan(false); tambah state
+  nilaiUjianMap + fetch GET /api/ujian/nilai-ujian (pola sama dgn
+  ujian-musyrif-section) utk kolom NILAI UJIAN raport.
+- Regresi: eslint ✓ build ✓; test-raport-null tetap lolos.

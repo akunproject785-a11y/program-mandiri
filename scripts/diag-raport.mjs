@@ -11,7 +11,7 @@ page.on('console', (m) => {
 })
 await page.goto(BASE, { waitUntil: 'networkidle' })
 await page.click('text=Masuk')
-await page.fill('#login-username', 'amanda@quranmandiri.id')
+await page.fill('#login-username', 'nazar@quranmandiri.id')
 await page.fill('#login-password', 'musyrif123')
 await page.click('button[type="submit"]')
 await page.waitForTimeout(9000)
