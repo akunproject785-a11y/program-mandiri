@@ -956,3 +956,13 @@ Agent: Z.ai (main)
 - cek-deploy.sh + marker d52871b ('NILAI<br/>UJIAN'). Hasil: ketua baru=1,
   logo cover=1, kolom nilai baru=1 → produksi memuat commit terbaru d52871b;
   integrasi Git Vercel aktif (push = deploy otomatis).
+
+Task ID: 77 — blok NILAI AKHIR di bawah tabel raport
+Agent: Z.ai (main)
+- Nilai Rata-rata per TP & baris total = (Nilai TP + Nilai Ujian)/2 (sudah dari
+  task 75) — konfirmasi sesuai permintaan.
+- TAMBAH blok NILAI AKHIR paling bawah (setelah tabel-utama, sebelum keterangan/
+  catatan): label hitam "NILAI AKHIR" : kotak nilai (formatNilai2(nilaiRata(rata)))
+  + predikat — gaya senada cover-identitas. CSS .nilai-akhir* ditambah.
+- Verifikasi SS: 86,81 / JAYYID JIDDAN, muat 1 halaman, TTD tak bergeser.
+  download/ss-raport-nilai-akhir.png
