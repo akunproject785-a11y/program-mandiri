@@ -1055,3 +1055,10 @@ Agent: Z.ai (main)
   hariFromTanggal dihapus; state bukaId dihapus.
 - eslint ✓ build ✓; tsc error pre-existing di musyrif/route.ts (file tak
   disentuh; tertutup ignoreBuildErrors).
+
+Task ID: 86 — VERIFIKASI FINAL: nilai editable di produksi
+Agent: Z.ai (main)
+- diag-ujian.mjs (amanda): teks "terkunci" hilang ✓, preview daftar ujian hilang ✓,
+  prefill input: TP1=90, TP2=100, NU=80 (Alfandy) → Rata-Rata 87.5 (rumus
+  (rata TP + Nilai Ujian)/2 tepat); Andhap 89/70/100 → 90; tanpa pageerror.
+- Bukti: download/ss-nilai-editable.png
