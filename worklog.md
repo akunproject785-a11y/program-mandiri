@@ -1032,3 +1032,10 @@ Agent: Z.ai (main)
   terhitung saat mengetik; bila salah satu kosong tampil nilai yang ada.
 - State jenis/bab/setTanggal dihapus; toast description pakai default.
 - eslint ✓ tsc ✓ build ✓.
+
+Task ID: 84 — VERIFIKASI FINAL: Input Nilai Ujian live di produksi
+Agent: Z.ai (main)
+- diag-ujian.mjs (amanda): judul baru ada ✓, judul & 3 field lama hilang ✓,
+  kolom Siswa|TP1|TP2|Nilai Ujian|Rata-Rata ✓ (TP kolom dinamis 2/2 TP),
+  Alfandy: Nilai Ujian 80 terkunci → Rata-Rata 80 ✓, tanpa pageerror.
+- Bukti: download/ss-input-nilai-ujian.png
