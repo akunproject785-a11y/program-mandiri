@@ -146,7 +146,7 @@ type OpsiRaport = {
 
 function kopInstansi(o: OpsiRaport): string {
   if (o.kopBanner) {
-    return `<div style="margin:0 -13mm;width:calc(100% + 26mm)">
+    return `<div style="width:100%">
       <img src="${o.kopBanner}" alt="Kop Instansi" style="display:block;width:100%;height:auto" />
     </div>`
   }
