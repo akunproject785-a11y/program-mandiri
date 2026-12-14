@@ -269,7 +269,7 @@ export default function HasilUjianSection() {
   const bukaRaport = (item: HasilUjianItem) => {
     const c = cfg ?? CFG_KOSONG
     setRaportItem(item)
-    setCatatanForm(c.catatan[item.siswaId] ?? '')
+    setCatatanForm(c.catatan?.[item.siswaId] ?? '')
     setFormKop({
       kota: c.kota,
       ketuaNama: c.ketuaNama,

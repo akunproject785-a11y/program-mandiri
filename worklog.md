@@ -979,3 +979,17 @@ Agent: Z.ai (main)
 - Mitigasi permanen: vercel.json skewProtectionMaxAge=3600 (chunk deployment
   lama dilayani ±1 jam setelah deploy baru; Next 16 + Vercel didukung).
 - Instrusi pengguna: hard refresh (Ctrl+Shift+R / tarik-turun-refresh) sekali.
+
+Task ID: 79 — perbaikan crash "Application error" saat akan mencetak raport
+Agent: Z.ai (main)
+- Penyebab: htmlRaportBaru rapuh thd data null dari API — esc(null), kop1/kop2/
+  kopProgram.toUpperCase(), program.toUpperCase(), labelTaMurni(null),
+  formatTanggalCetak(null), buangAwalanSiswa(null), rataTotal null → toFixed,
+  c.catatan[siswaId] saat cfg API null → TypeError → React "Application error"
+  tepat saat dialog raport terbuka.
+- Fix defensif menyeluruh di raport.ts: normalisasi seluruh opsi (string → ''),
+  rows (teks '', nilai NaN→0), rataTotal (NaN→0); esc/labelTaMurni/
+  formatTanggalCetak/buangAwalanSiswa tahan null; UI c.catatan?.[...].
+- Test baru scripts/test-raport-null.ts: 5 kasus (normal, semua null, campur
+  null+NaN, opsi opsional hilang, nilai string) — SEMUA LOLOS; pratinjau visual
+  tidak berubah (SS 728715 byte, 2 halaman).

@@ -30,7 +30,7 @@ export function prefixDeskripsi(nilai: number): string {
 
 /** Buang awalan subjek ("Siswa dapat/mampu/bisa", "Ananda ...") dari teks TP mentah. */
 function buangAwalanSiswa(tp: string): string {
-  let t = tp.trim()
+  let t = String(tp ?? '').trim()
   for (const awalan of ['Siswa dapat ', 'Siswa mampu ', 'Siswa bisa ', 'Ananda dapat ', 'Ananda mampu ', 'Siswa ']) {
     if (t.toLowerCase().startsWith(awalan.toLowerCase())) {
       t = t.slice(awalan.length)
@@ -70,7 +70,7 @@ export function semesterDari(tanggal: string): string {
 
 /** Label TA murni tanpa kata "Tahun Ajaran" (untuk kolom TAHUN AJARAN). */
 export function labelTaMurni(ta: string): string {
-  return ta.replace(/^tahun\s*ajaran[:\s]*/i, '').trim()
+  return String(ta ?? '').replace(/^tahun\s*ajaran[:\s]*/i, '').trim()
 }
 
 const BULAN_INDO = [
@@ -80,13 +80,19 @@ const BULAN_INDO = [
 
 /** Tanggal ISO "YYYY-MM-DD" → "17 Juni 2026" (bahan TTD raport). */
 export function formatTanggalCetak(iso: string): string {
-  const [y, m, d] = iso.split('-').map((x) => Number(x))
-  if (!y || !m || !d) return iso
+  const s = String(iso ?? '')
+  const [y, m, d] = s.split('-').map((x) => Number(x))
+  if (!y || !m || !d) return s
   return `${d} ${BULAN_INDO[m - 1]} ${y}`
 }
 
+/** Escape HTML — tahan terhadap null/undefined (data API bisa kosong). */
 function esc(t: string): string {
-  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  return String(t ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 const GAYA = (extra: string) => `
@@ -186,8 +192,34 @@ function kopInstansi(o: OpsiRaport): string {
 }
 
 /** HTML lengkap raport: halaman 1 cover, halaman 2 isi. */
-export function htmlRaportBaru(o: OpsiRaport): string {
-  const rata = o.rataTotal
+export function htmlRaportBaru(opsi: OpsiRaport): string {
+  // Normalisasi tuntas: field teks dari API bisa null/undefined (Setting/kop
+  // belum lengkap, teks TP kosong) — tanpa ini render dialog raport crash.
+  const S = (v: string | null | undefined): string => (typeof v === 'string' ? v : '')
+  const o: OpsiRaport = {
+    ...opsi,
+    nis: S(opsi.nis),
+    nama: S(opsi.nama),
+    kelas: S(opsi.kelas),
+    program: S(opsi.program),
+    halaqoh: S(opsi.halaqoh),
+    musyrif: S(opsi.musyrif),
+    ta: S(opsi.ta),
+    tanggalCetak: S(opsi.tanggalCetak),
+    catatan: S(opsi.catatan),
+    kota: S(opsi.kota),
+    ketuaNama: S(opsi.ketuaNama),
+    ketuaNip: S(opsi.ketuaNip),
+    kop1: S(opsi.kop1),
+    kop2: S(opsi.kop2),
+    kopProgram: S(opsi.kopProgram),
+    kopAlamat: S(opsi.kopAlamat),
+    rows: (opsi.rows ?? []).map((r) => ({
+      kompetensi: S(r.kompetensi),
+      nilai: Number.isFinite(Number(r.nilai)) ? Number(r.nilai) : 0,
+    })),
+  }
+  const rata = Number.isFinite(Number(opsi.rataTotal)) ? Number(opsi.rataTotal) : 0
   // Nilai ujian semesteran (1× per TA+semester): null = belum diisi.
   const nilaiUjian =
     typeof o.nilaiUjian === 'number' && Number.isFinite(o.nilaiUjian) ? o.nilaiUjian : null
