@@ -938,3 +938,15 @@ Agent: Z.ai (main)
   f46443f (cover-logo-gabungan=1, C.PQT=0) → project TIDAK terhubung deploy
   otomatis GitHub; produksi menunggu token Vercel / Redeploy manual.
 - scripts/cek-deploy.sh dibuat utk verifikasi konten produksi (marker bundle).
+
+Task ID: 75 — raport tampilkan NILAI TP | NILAI UJIAN | NILAI RATA-RATA
+Agent: Z.ai (main)
+- OpsiRaport + field nilaiUjian (null = belum diisi). Kolom NILAI dipecah 3:
+  NILAI TP (rata proses), NILAI UJIAN (semesteran 1x), NILAI RATA-RATA =
+  (TP+Ujian)/2 — predikat & deskripsi kini dihitung dari nilai rata-rata.
+- Baris total NILAI RATA-RATA = (rataTotal+Ujian)/2 = rata kolom rata (konsisten);
+  predikatRata ikut dari rata gabungan. Header: PREDIKAT 82→62px, DESKRIPSI
+  44%→34% agar 7 kolom tetap lega.
+- UI: nilaiUjian = nilaiUjianMap[siswaId] ?? null kirim ke htmlRaportBaru.
+- Verifikasi: python rata per TP [89.27, 85.82, 83.16, 89.0] & akhir 86.81 = SS ✓.
+  download/ss-raport-nilai-tp-ujian-rata.png

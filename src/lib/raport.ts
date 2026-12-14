@@ -110,6 +110,8 @@ type OpsiRaport = {
   tanggalCetak: string
   /** Rata-rata nilai per TP (kompetensi), urut sesuai TP. */
   rows: { kompetensi: string; nilai: number }[]
+  /** Nilai ujian semesteran siswa (diisi 1× per TA+semester); null = belum diisi. */
+  nilaiUjian?: number | null
   rataTotal: number
   catatan: string
   kota: string
@@ -186,7 +188,12 @@ function kopInstansi(o: OpsiRaport): string {
 /** HTML lengkap raport: halaman 1 cover, halaman 2 isi. */
 export function htmlRaportBaru(o: OpsiRaport): string {
   const rata = o.rataTotal
-  const predikatRata = predikatDari(rata).toUpperCase()
+  // Nilai ujian semesteran (1× per TA+semester): null = belum diisi.
+  const nilaiUjian =
+    typeof o.nilaiUjian === 'number' && Number.isFinite(o.nilaiUjian) ? o.nilaiUjian : null
+  /** Nilai akhir per TP: rata proses & nilai ujian; tanpa nilai ujian → nilai proses. */
+  const nilaiRata = (tp: number) => (nilaiUjian === null ? tp : (tp + nilaiUjian) / 2)
+  const predikatRata = predikatDari(nilaiRata(rata)).toUpperCase()
   // Semester: pilihan admin saat publikasi TA aktif (semesterTa) — fallback ke
   // tanggal ujian terakhir siswa (data), lalu tanggal cetak.
   const semester =
@@ -202,8 +209,10 @@ export function htmlRaportBaru(o: OpsiRaport): string {
       <td style="text-align:center">${i + 1}</td>
       <td>${esc(kalimatKompetensi(r.kompetensi))}</td>
       <td style="text-align:center">${esc(formatNilai2(r.nilai))}</td>
-      <td style="text-align:center">${esc(predikatDari(r.nilai))}</td>
-      <td style="text-align:justify">${esc(prefixDeskripsi(r.nilai) + teksDeskripsi(r.kompetensi))}.</td>
+      <td style="text-align:center">${nilaiUjian === null ? '-' : esc(formatNilai2(nilaiUjian))}</td>
+      <td style="text-align:center;font-weight:bold">${esc(formatNilai2(nilaiRata(r.nilai)))}</td>
+      <td style="text-align:center">${esc(predikatDari(nilaiRata(r.nilai)))}</td>
+      <td style="text-align:justify">${esc(prefixDeskripsi(nilaiRata(r.nilai)) + teksDeskripsi(r.kompetensi))}.</td>
     </tr>`
     )
     .join('')
@@ -296,16 +305,19 @@ export function htmlRaportBaru(o: OpsiRaport): string {
     <thead><tr>
       <th style="width:26px">NO</th>
       <th>KOMPETENSI</th>
-      <th style="width:52px">NILAI</th>
-      <th style="width:82px">PREDIKAT</th>
-      <th style="width:44%">DESKRIPSI</th>
+      <th style="width:46px">NILAI<br/>TP</th>
+      <th style="width:46px">NILAI<br/>UJIAN</th>
+      <th style="width:52px">NILAI<br/>RATA-RATA</th>
+      <th style="width:62px">PREDIKAT</th>
+      <th style="width:34%">DESKRIPSI</th>
     </tr></thead>
     <tbody>
       ${barisTabel}
       <tr>
         <td></td>
         <td style="text-align:center;font-weight:bold">NILAI RATA-RATA</td>
-        <td style="text-align:center;font-weight:bold">${esc(formatNilai2(rata))}</td>
+        <td colspan="2" style="text-align:center"></td>
+        <td style="text-align:center;font-weight:bold">${esc(formatNilai2(nilaiRata(rata)))}</td>
         <td colspan="2" style="text-align:center;font-weight:bold">${esc(predikatRata)}</td>
       </tr>
     </tbody>

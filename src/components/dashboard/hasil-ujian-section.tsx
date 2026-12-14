@@ -324,6 +324,7 @@ export default function HasilUjianSection() {
       tanggalUjianAkhir: raportItem.detail?.[0]?.tanggal || '',
       rows: rowsTp(raportItem),
       rataTotal: raportItem.rataNilai,
+      nilaiUjian: nilaiUjianMap[raportItem.siswaId] ?? null,
       catatan: catatanForm,
       kota: formKop.kota,
       ketuaNama: KETUA_PROGRAM.nama,

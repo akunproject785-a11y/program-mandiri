@@ -64,6 +64,7 @@ const html = htmlRaportBaru({
   tanggalUjianAkhir: '2026-06-17',
   rows,
   rataTotal: rata,
+  nilaiUjian: 88,
   catatan:
     'Hafalan ananda sudah lumayan bagus akan tetapi perlu penguatan hafalan, diharapkan untuk selalu menjaga hafalan ketika di rumah nanti. Baarakallahu Fiik.',
   kota: 'Sukoharjo',
