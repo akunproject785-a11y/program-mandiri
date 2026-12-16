@@ -143,6 +143,8 @@ type OpsiRaport = {
   logoCover?: string | null
   /** Gambar kop instansi utuh (data URI / URL) menggantikan kop HTML bila tersedia. */
   kopBanner?: string | null
+  /** Gambar tanda tangan Ketua Program Qur'an (data URI / URL). */
+  ttdKetua?: string | null
 }
 
 function kopInstansi(o: OpsiRaport): string {
@@ -304,6 +306,8 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   .ttd { margin-top: 12px; font-size: 13px; page-break-inside: avoid; width: 100%; }
   .ttd td { border: none; padding: 0 6px; }
   .ttd .garis { margin: 78px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 195px; max-width: 100%; text-align: center; }
+  .ttd .ttd-img-wrap { height: 78px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+  .ttd .ttd-img-wrap img { max-height: 78px; max-width: 165px; width: auto; height: auto; object-fit: contain; display: block; mix-blend-mode: multiply; }
   .page.cover { padding: 18mm 18mm 14mm; }
   .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
   .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
@@ -396,15 +400,16 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
       </td>
       <td style="width:38%;vertical-align:bottom;text-align:center;padding-top:40px">
         Mengetahui,<br/>Ketua Program Qur'an
+        ${o.ttdKetua ? `<div class="ttd-img-wrap"><img src="${o.ttdKetua}" alt="Tanda Tangan Ketua Program Qur'an" /></div>` : ''}
         ${o.ketuaNama
-          ? `<div class="garis" style="width:max-content;max-width:100%;white-space:nowrap;font-size:12.5px;margin-left:auto;margin-right:auto">${esc(o.ketuaNama)}</div>`
-          : '<div class="garis">&nbsp;</div>'}
-        <div style="font-size:12px">NIP. ${esc(o.ketuaNip || '-')}</div>
+          ? `<div class="garis" style="width:max-content;max-width:100%;white-space:nowrap;font-size:12.5px;margin-left:auto;margin-right:auto${o.ttdKetua ? ';margin-top:0' : ''}">${esc(o.ketuaNama)}</div>`
+          : `<div class="garis"${o.ttdKetua ? ' style="margin-top:0"' : ''}>&nbsp;</div>`}
+        <div style="font-size:12px">NIM. ${esc(o.ketuaNip || '1032200201')}</div>
       </td>
       <td style="width:32%;vertical-align:top;text-align:center">
         ${esc(o.kota)}${o.kota ? ', ' : ''}${esc(formatTanggalCetak(o.tanggalCetak))}<br/>Musyrif / Musyrifah
         <div class="garis">${esc(o.musyrif || '\u00a0')}</div>
-        <div style="font-size:12px">NIK. ${esc(o.musyrifNik || '-')}</div>
+        <div style="font-size:12px">NIM. ${esc(o.musyrifNik || '-')}</div>
       </td>
     </tr>
   </table>

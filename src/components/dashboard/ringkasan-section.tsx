@@ -40,6 +40,7 @@ import {
   LoadingBlock,
   StatCard,
 } from '@/components/dashboard/ui-helpers'
+import ProgresInputNilaiCard from '@/components/dashboard/progres-input-nilai-card'
 
 export default function RingkasanSection({
   user,
@@ -251,6 +252,9 @@ export default function RingkasanSection({
               />
             </div>
           )}
+
+          {/* Visualisasi Progres Input Nilai (khusus admin) */}
+          {!isMusyrif ? <ProgresInputNilaiCard refreshKey={refreshKey} /> : null}
 
           {/* Halaqoh binaan musyrif */}
           {isMusyrif ? (

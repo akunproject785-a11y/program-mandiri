@@ -41,7 +41,7 @@ const JUMLAH_SERTIFIKAT = 3
 
 /** Konfigurasi raport kosong — dipakai bila GET pengaturan belum tersedia. */
 // Identitas Ketua Program Qur'an dipermanenkan (tak lagi diatur admin).
-const KETUA_PROGRAM = { nama: 'M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT.', nip: '-' }
+const KETUA_PROGRAM = { nama: 'M. Ridwan S., S.Pd., M.Pd., C.LQ., C.PQT.', nip: '1032200201' }
 
 const CFG_KOSONG: RaportConfig = {
   catatan: {},
@@ -219,6 +219,8 @@ export default function HasilUjianSection() {
   const [kopBanner, setKopBanner] = useState<string | null>(null)
   // Template desain sertifikat penghargaan (A4 landscape).
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
+  // Gambar tanda tangan Ketua Program Qur'an untuk halaman 2 raport.
+  const [ttdKetuaUrl, setTtdKetuaUrl] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
   const [raportItem, setRaportItem] = useState<HasilUjianItem | null>(null)
   const [catatanForm, setCatatanForm] = useState('')
@@ -277,13 +279,15 @@ export default function HasilUjianSection() {
       bacaDataUri('/images/cover-logo-gabungan.png'),
       bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
       bacaDataUri('/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'),
-    ]).then(([logo, kemenag, oemah, cover, banner, sertifikat]) => {
+      bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
+    ]).then(([logo, kemenag, oemah, cover, banner, sertifikat, ttdKetua]) => {
       if (logo) setLogoUrl(logo)
       setKopKemenag(kemenag)
       setKopOemah(oemah)
       setCoverLogo(cover)
       setKopBanner(banner)
       setSertifikatBg(sertifikat)
+      setTtdKetuaUrl(ttdKetua)
     })
   }, [])
 
@@ -383,8 +387,13 @@ export default function HasilUjianSection() {
         (typeof window !== 'undefined'
           ? `${window.location.origin}/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png`
           : null),
+      ttdKetua:
+        ttdKetuaUrl ||
+        (typeof window !== 'undefined'
+          ? `${window.location.origin}/assets/aistudio/ttd_f99eaa72.jpeg`
+          : null),
     })
-  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, kopBanner, nilaiUjianMap, data])
+  }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, kopBanner, ttdKetuaUrl, nilaiUjianMap, data])
 
   const urlRaport = useMemo(
     () => (htmlRaportLive ? URL.createObjectURL(new Blob([htmlRaportLive], { type: 'text/html' })) : ''),

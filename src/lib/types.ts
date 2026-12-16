@@ -478,3 +478,55 @@ export interface UjianAdminData {
   /** Detail ujian satu musyrif (hanya saat query musyrifId diberikan). */
   detail: UjianItem[] | null
 }
+
+/** Status progres input nilai seorang musyrif pada periode ujian aktif. */
+export type ProgresInputStatus = 'selesai' | 'sebagian' | 'belum' | 'tanpa-siswa'
+
+/** Status input nilai per siswa di bawah binaan musyrif. */
+export interface ProgresSiswaItem {
+  id: string
+  nama: string
+  kelas: string
+  halaqohNama: string
+  sudahTp: boolean
+  sudahUjian: boolean
+}
+
+/** Progres input nilai satu musyrif pada tahun ajaran & semester aktif. */
+export interface ProgresMusyrifItem {
+  musyrifId: string
+  musyrifNama: string
+  halaqohList: string[]
+  jumlahTp: number
+  totalSiswa: number
+  sudahTp: number
+  sudahUjian: number
+  sudahLengkap: number
+  belumInput: number
+  persen: number
+  status: ProgresInputStatus
+  terakhirInput: string | null
+  siswa: ProgresSiswaItem[]
+}
+
+/** Respons GET /api/ujian/progres — visualisasi progres input nilai untuk admin. */
+export interface ProgresInputNilaiData {
+  aktif: boolean
+  tahunAjaran: string
+  semester: number | null
+  ringkasan: {
+    totalMusyrif: number
+    musyrifSelesai: number
+    musyrifSebagian: number
+    musyrifBelum: number
+    totalSiswa: number
+    siswaTp: number
+    siswaUjian: number
+    siswaLengkap: number
+    siswaSebagian: number
+    siswaBelum: number
+    persenTotal: number
+  }
+  musyrif: ProgresMusyrifItem[]
+}
+
