@@ -14,7 +14,6 @@ import {
   Archive,
   ChevronDown,
   ChevronUp,
-  Download,
   FileSpreadsheet,
   FileText,
   FolderArchive,
@@ -331,63 +330,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
     }
   }
 
-  /** Unduh 1 file HTML gabungan siap buka offline & cetak untuk satu halaqoh. */
-  const downloadHtmlHalaqoh = (h: BackupRaportHalaqoh) => {
-    if (!data) return
-    const daftar = ambilSiswa(h)
-    if (daftar.length === 0) {
-      toast.error(`Belum ada siswa yang dapat di-backup pada ${h.nama}`)
-      return
-    }
-    const opsiList = daftar.map((s) => buatOpsiRaport(s, data))
-    const html = htmlRaportBatch(opsiList, `Raport ${h.nama} — ${labelTahunAjaran(data.tahunAjaran)}`)
-    unduhBlob(
-      new Blob([html], { type: 'text/html;charset=utf-8' }),
-      `Raport_${amanNamaBerkas(h.nama)}_${suffixPeriode(data)}.html`
-    )
-    toast.success(`File raport ${h.nama} diunduh (${daftar.length} siswa)`)
-  }
-
-  /** Buka pratinjau cetak / simpan PDF untuk semua halaqoh. */
-  const bukaCetakSemua = () => {
-    if (!data) return
-    const opsiList: OpsiRaport[] = []
-    for (const h of data.halaqoh) {
-      for (const s of ambilSiswa(h)) {
-        opsiList.push(buatOpsiRaport(s, data))
-      }
-    }
-    if (opsiList.length === 0) {
-      toast.error('Tidak ada raport siswa untuk dicetak')
-      return
-    }
-    setPratinjau({
-      judul: `Backup Raport Semua Halaqoh (${opsiList.length} Siswa)`,
-      deskripsi: `${labelTahunAjaran(data.tahunAjaran)}${data.semester ? ` • Semester ${data.semester}` : ''} — Tekan Cetak lalu pilih "Save as PDF" untuk menyimpan seluruh raport sebagai 1 berkas PDF.`,
-      html: htmlRaportBatch(
-        opsiList,
-        `Backup Raport Semua Halaqoh — ${labelTahunAjaran(data.tahunAjaran)}`
-      ),
-    })
-  }
-
-  /** Buka pratinjau cetak / simpan PDF untuk satu halaqoh. */
-  const bukaCetakHalaqoh = (h: BackupRaportHalaqoh) => {
-    if (!data) return
-    const daftar = ambilSiswa(h)
-    if (daftar.length === 0) {
-      toast.error(`Belum ada raport siswa pada ${h.nama}`)
-      return
-    }
-    const opsiList = daftar.map((s) => buatOpsiRaport(s, data))
-    setPratinjau({
-      judul: `Raport ${h.nama} (${daftar.length} Siswa)`,
-      deskripsi: `Musyrif: ${h.musyrifNama} — Tekan Cetak lalu pilih "Save as PDF" untuk menyimpan raport halaqoh ini.`,
-      html: htmlRaportBatch(opsiList, `Raport ${h.nama}`),
-    })
-  }
-
-  /** Buka pratinjau cetak untuk satu siswa. */
+  /** Buka pratinjau raport untuk satu siswa. */
   const bukaCetakSiswa = (s: BackupRaportSiswa) => {
     if (!data) return
     setPratinjau({
@@ -502,7 +445,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
                   </Badge>
                 </div>
                 <CardDescription className="mt-1">
-                  Unduh cadangan raport seluruh halaqoh dalam bentuk arsip ZIP offline (terkelompok per folder halaqoh), PDF siap cetak, atau rekap Excel.
+                  Unduh cadangan raport seluruh halaqoh dalam bentuk arsip ZIP offline (terkelompok per folder halaqoh) atau rekap Excel.
                 </CardDescription>
               </div>
               <Button
@@ -563,15 +506,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
                   <Archive className="h-4 w-4" aria-hidden />
                   {sibuk === 'zip-semua'
                     ? 'Menyiapkan ZIP…'
-                    : `Download ZIP Semua Halaqoh (${totalTerpilih} Raport)`}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={bukaCetakSemua}
-                  disabled={!asetSiap || totalTerpilih === 0 || sibuk !== null}
-                >
-                  <Printer className="h-4 w-4" aria-hidden />
-                  Cetak / Simpan PDF Semua
+                    : `Download Raport ZIP Semua Halaqoh (${totalTerpilih} Raport)`}
                 </Button>
                 <Button
                   variant="outline"
@@ -596,7 +531,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
               <div>
                 <CardTitle className="text-base">Backup per Halaqoh</CardTitle>
                 <CardDescription>
-                  Unduh atau cetak raport khusus satu halaqoh, atau klik halaqoh untuk melihat daftar siswanya.
+                  Unduh arsip raport ZIP khusus satu halaqoh, atau klik halaqoh untuk melihat daftar siswanya.
                 </CardDescription>
               </div>
               <div className="relative w-full sm:w-64">
@@ -665,31 +600,11 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
                               size="sm"
                               variant="outline"
                               className="h-8 text-xs"
-                              onClick={() => bukaCetakHalaqoh(h)}
-                              disabled={!asetSiap || jumlahTarget === 0}
-                            >
-                              <Printer className="h-3.5 w-3.5" aria-hidden />
-                              Cetak / PDF
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 text-xs"
-                              onClick={() => downloadHtmlHalaqoh(h)}
-                              disabled={!asetSiap || jumlahTarget === 0}
-                            >
-                              <Download className="h-3.5 w-3.5" aria-hidden />
-                              HTML
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 text-xs"
                               onClick={() => downloadZipHalaqoh(h)}
                               disabled={!asetSiap || jumlahTarget === 0 || sibuk !== null}
                             >
                               <Archive className="h-3.5 w-3.5" aria-hidden />
-                              {sibuk === `zip-${h.id}` ? '…' : 'ZIP'}
+                              {sibuk === `zip-${h.id}` ? 'Menyiapkan…' : 'Download Raport ZIP'}
                             </Button>
                           </div>
                         </div>

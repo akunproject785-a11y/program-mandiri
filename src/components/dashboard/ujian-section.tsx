@@ -9,7 +9,17 @@
  *    lengkap ujian musyrif terpilih.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpenCheck, CalendarRange, FileCheck, FolderArchive, RotateCcw, Trash2, X } from 'lucide-react'
+import {
+  BookOpenCheck,
+  CalendarRange,
+  ClipboardList,
+  FileCheck,
+  FolderArchive,
+  RotateCcw,
+  Trash2,
+  Trophy,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
@@ -35,6 +45,8 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog, EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/ui-helpers'
 import BackupRaportSection from '@/components/dashboard/backup-raport-section'
+import CekNilaiSection from '@/components/dashboard/cek-nilai-section'
+import PararelNilaiSection from '@/components/dashboard/pararel-nilai-section'
 
 /** Warna nilai: < 60 merah, 60–79 amber, >= 80 hijau. */
 function NilaiUjianBadge({ nilai }: { nilai: number }) {
@@ -52,7 +64,7 @@ function NilaiUjianBadge({ nilai }: { nilai: number }) {
 }
 
 export default function UjianSection() {
-  const [tab, setTab] = useState<'rekap' | 'backup'>('rekap')
+  const [tab, setTab] = useState<'rekap' | 'cek-nilai' | 'pararel' | 'backup'>('rekap')
   const [aktif, setAktif] = useState<boolean | null>(null)
   const [ta, setTa] = useState('')
   const [daftarTa, setDaftarTa] = useState<TahunAjaranItem[]>([])
@@ -263,7 +275,7 @@ export default function UjianSection() {
         </Button>
       </SectionHeader>
 
-      {/* Navigasi sub-menu Ujian: Rekap & Pengaturan | Backup Raport */}
+      {/* Navigasi sub-menu Ujian: Rekap & Pengaturan | Cek Nilai | Pararel Nilai | Backup Raport */}
       <div className="flex flex-wrap gap-2 border-b pb-3">
         <Button
           type="button"
@@ -273,6 +285,24 @@ export default function UjianSection() {
         >
           <BookOpenCheck className="h-4 w-4" aria-hidden />
           Rekap &amp; Pengaturan Ujian
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={tab === 'cek-nilai' ? 'default' : 'outline'}
+          onClick={() => setTab('cek-nilai')}
+        >
+          <ClipboardList className="h-4 w-4" aria-hidden />
+          Cek Nilai
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={tab === 'pararel' ? 'default' : 'outline'}
+          onClick={() => setTab('pararel')}
+        >
+          <Trophy className="h-4 w-4" aria-hidden />
+          Pararel Nilai
         </Button>
         <Button
           type="button"
@@ -287,6 +317,10 @@ export default function UjianSection() {
 
       {tab === 'backup' ? (
         <BackupRaportSection refreshKey={refreshKey} />
+      ) : tab === 'cek-nilai' ? (
+        <CekNilaiSection refreshKey={refreshKey} />
+      ) : tab === 'pararel' ? (
+        <PararelNilaiSection refreshKey={refreshKey} />
       ) : (
         <>
       {/* Tahun ajaran (prasyarat aktivasi) + aktivasi menu Ujian musyrif */}
