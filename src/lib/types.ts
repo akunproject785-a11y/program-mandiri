@@ -530,3 +530,52 @@ export interface ProgresInputNilaiData {
   musyrif: ProgresMusyrifItem[]
 }
 
+/** Data raport satu siswa untuk kebutuhan backup raport admin. */
+export interface BackupRaportSiswa {
+  siswaId: string
+  nis: string
+  nama: string
+  kelas: string
+  program: string
+  halaqohNama: string
+  musyrifNama: string
+  musyrifNik: string
+  rows: { kompetensi: string; nilai: number }[]
+  rataTotal: number
+  nilaiUjian: number | null
+  catatan: string
+  tanggalUjianAkhir: string
+  sudahDinilai: boolean
+}
+
+/** Kelompok data raport per halaqoh untuk backup raport admin. */
+export interface BackupRaportHalaqoh {
+  id: string
+  kode: string
+  nama: string
+  programNama: string
+  musyrifNama: string
+  musyrifNik: string
+  totalSiswa: number
+  siswaDinilai: number
+  siswa: BackupRaportSiswa[]
+}
+
+/** Respons GET /api/ujian/backup-raport — khusus admin. */
+export interface BackupRaportData {
+  tahunAjaran: string
+  semester: number | null
+  config: {
+    kota: string
+    kop1: string
+    kop2: string
+    kopProgram: string
+    kopAlamat: string
+  }
+  totalHalaqoh: number
+  totalSiswa: number
+  totalSiswaDinilai: number
+  halaqoh: BackupRaportHalaqoh[]
+}
+
+

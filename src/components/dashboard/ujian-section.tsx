@@ -9,7 +9,7 @@
  *    lengkap ujian musyrif terpilih.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpenCheck, CalendarRange, FileCheck, RotateCcw, Trash2, X } from 'lucide-react'
+import { BookOpenCheck, CalendarRange, FileCheck, FolderArchive, RotateCcw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
@@ -34,6 +34,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ConfirmDialog, EmptyState, LoadingBlock, SectionHeader } from '@/components/dashboard/ui-helpers'
+import BackupRaportSection from '@/components/dashboard/backup-raport-section'
 
 /** Warna nilai: < 60 merah, 60–79 amber, >= 80 hijau. */
 function NilaiUjianBadge({ nilai }: { nilai: number }) {
@@ -51,6 +52,7 @@ function NilaiUjianBadge({ nilai }: { nilai: number }) {
 }
 
 export default function UjianSection() {
+  const [tab, setTab] = useState<'rekap' | 'backup'>('rekap')
   const [aktif, setAktif] = useState<boolean | null>(null)
   const [ta, setTa] = useState('')
   const [daftarTa, setDaftarTa] = useState<TahunAjaranItem[]>([])
@@ -252,7 +254,7 @@ export default function UjianSection() {
         title="Ujian"
         description={
           ta
-            ? `Aktifkan menu Ujian untuk musyrif dan pantau rekapan ujian ${labelTahunAjaran(ta)} dari masing-masing musyrif.`
+            ? `Aktifkan menu Ujian untuk musyrif, pantau rekapan ujian ${labelTahunAjaran(ta)}, dan unduh cadangan raport semua halaqoh.`
             : 'Isi tahun ajaran terlebih dahulu, lalu aktifkan menu Ujian untuk musyrif.'
         }
       >
@@ -261,6 +263,32 @@ export default function UjianSection() {
         </Button>
       </SectionHeader>
 
+      {/* Navigasi sub-menu Ujian: Rekap & Pengaturan | Backup Raport */}
+      <div className="flex flex-wrap gap-2 border-b pb-3">
+        <Button
+          type="button"
+          size="sm"
+          variant={tab === 'rekap' ? 'default' : 'outline'}
+          onClick={() => setTab('rekap')}
+        >
+          <BookOpenCheck className="h-4 w-4" aria-hidden />
+          Rekap &amp; Pengaturan Ujian
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={tab === 'backup' ? 'default' : 'outline'}
+          onClick={() => setTab('backup')}
+        >
+          <FolderArchive className="h-4 w-4" aria-hidden />
+          Backup Raport
+        </Button>
+      </div>
+
+      {tab === 'backup' ? (
+        <BackupRaportSection refreshKey={refreshKey} />
+      ) : (
+        <>
       {/* Tahun ajaran (prasyarat aktivasi) + aktivasi menu Ujian musyrif */}
       <Card>
         <CardContent className="space-y-4 p-4">
@@ -647,6 +675,8 @@ export default function UjianSection() {
           </div>
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   )
 }

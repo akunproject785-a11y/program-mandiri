@@ -105,7 +105,7 @@ const GAYA = (extra: string) => `
 `
 
 /** Satu logo aplikasi (data URI) dipakai di kop & cover; null bila belum termuat. */
-type OpsiRaport = {
+export type OpsiRaport = {
   nis: string
   nama: string
   kelas: string
@@ -201,8 +201,57 @@ function kopInstansi(o: OpsiRaport): string {
   </tr></table>${bawah}`
 }
 
-/** HTML lengkap raport: halaman 1 cover, halaman 2 isi. */
-export function htmlRaportBaru(opsi: OpsiRaport): string {
+const CSS_RAPORT = GAYA(`
+  @page { size: A4 portrait; margin: 0; }
+  html, body { width: 210mm; }
+  @media screen {
+    body { background: #e5e7eb; padding: 12px 0; margin: 0 auto; }
+    .page { margin: 0 auto 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { margin: 0; box-shadow: none; }
+  }
+  /* Setiap halaman eksak A4 (210×297mm): cover = halaman 1, isi = halaman 2;
+     tinggi tetap + overflow hidden agar konten tidak meluber ke halaman 3. */
+  .page { width: 210mm; height: 297mm; padding: 12mm 13mm 9mm; page-break-after: always; position: relative; overflow: hidden; background: #fff; }
+  .kop-raport { margin-bottom: 8px; }
+  .judul-raport { text-align: center; font-weight: bold; font-size: 15px; text-decoration: underline; margin: 8px 0 12px; }
+  .identitas { margin-bottom: 12px; font-size: 13px; }
+  .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
+  .identitas .lbl { width: 105px; }
+  .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; vertical-align: middle; }
+  .tabel-utama th { text-align: center; font-size: 12.5px; padding: 6px; font-weight: bold; }
+  .tabel-utama td { font-size: 12.5px; padding: 6px 8px; line-height: 1.35; }
+  .bawah-raport { margin-top: 14px; page-break-inside: avoid; }
+  .bawah-raport td { border: none; vertical-align: top; }
+  .box-catatan { border: 1.5px solid #333; }
+  .box-catatan .head { text-align: center; font-weight: bold; font-size: 13px; border-bottom: 1.5px solid #333; padding: 3px; }
+  .box-catatan .isi { padding: 9px 11px; font-size: 12.5px; text-align: justify; min-height: 96px; }
+  .ket-nilai { font-size: 12.5px; }
+  .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
+  .ttd { margin-top: 12px; font-size: 13px; page-break-inside: avoid; width: 100%; }
+  .ttd td { border: none; padding: 0 6px; }
+  .ttd .garis { margin: 78px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 195px; max-width: 100%; text-align: center; }
+  .ttd .ttd-img-wrap { height: 78px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+  .ttd .ttd-img-wrap img { max-height: 78px; max-width: 165px; width: auto; height: auto; object-fit: contain; display: block; mix-blend-mode: multiply; }
+  .page.cover { padding: 18mm 18mm 14mm; }
+  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
+  .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
+  /* Watermark di tengah ruang cover, proporsional terhadap jarak judul & identitas. */
+  .cover-watermark { position: absolute; top: 47%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
+  .cover-watermark img { width: 62%; opacity: .22; }
+  /* Identitas cover: kotak luar saja dengan font hitam semua tanpa border dalam. */
+  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; border: 2px solid #111; border-radius: 6px; padding: 10px 18px; }
+  .cover-identitas table { width: 100%; border: none; border-collapse: collapse; }
+  .cover-identitas td { padding: 7px 0; font-size: 15.5px; color: #000; border: none; }
+  .cover-identitas .lbl { background: transparent; color: #000; font-weight: bold; text-align: left; width: 46mm; padding: 7px 6px; font-size: 14.5px; letter-spacing: 1.2px; border: none; }
+  .cover-identitas .titik { width: 8mm; text-align: center; font-weight: bold; color: #000; border: none; }
+  .cover-identitas .val { border: none; color: #000; text-align: left; font-weight: bold; padding: 7px 8px; }
+`)
+
+/** Render 2 halaman raport (Cover + Isi) untuk satu siswa. */
+function renderHalamanRaport(opsi: OpsiRaport): { nama: string; html: string } {
   // Normalisasi tuntas: field teks dari API bisa null/undefined (Setting/kop
   // belum lengkap, teks TP kosong) — tanpa ini render dialog raport crash.
   const S = (v: string | null | undefined): string => (typeof v === 'string' ? v : '')
@@ -281,50 +330,8 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
 
   const judulCover2 = [o.kopProgram.toUpperCase(), o.kop2.toUpperCase()].filter(Boolean).join(' - ') || "PROGRAM QUR'AN"
 
-  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Raport ${esc(o.nama)}</title>
-<style>${GAYA(`
-  @page { size: A4 portrait; margin: 0; }
-  html, body { width: 210mm; }
-  /* Setiap halaman eksak A4 (210×297mm): cover = halaman 1, isi = halaman 2;
-     tinggi tetap + overflow hidden agar konten tidak meluber ke halaman 3. */
-  .page { width: 210mm; height: 297mm; padding: 12mm 13mm 9mm; page-break-after: always; position: relative; overflow: hidden; background: #fff; }
-  .kop-raport { margin-bottom: 8px; }
-  .judul-raport { text-align: center; font-weight: bold; font-size: 15px; text-decoration: underline; margin: 8px 0 12px; }
-  .identitas { margin-bottom: 12px; font-size: 13px; }
-  .identitas td { border: none; padding: 1.5px 3px; vertical-align: middle; }
-  .identitas .lbl { width: 105px; }
-  .tabel-utama th, .tabel-utama td { border: 1.2px solid #333; vertical-align: middle; }
-  .tabel-utama th { text-align: center; font-size: 12.5px; padding: 6px; font-weight: bold; }
-  .tabel-utama td { font-size: 12.5px; padding: 6px 8px; line-height: 1.35; }
-  .bawah-raport { margin-top: 14px; page-break-inside: avoid; }
-  .bawah-raport td { border: none; vertical-align: top; }
-  .box-catatan { border: 1.5px solid #333; }
-  .box-catatan .head { text-align: center; font-weight: bold; font-size: 13px; border-bottom: 1.5px solid #333; padding: 3px; }
-  .box-catatan .isi { padding: 9px 11px; font-size: 12.5px; text-align: justify; min-height: 96px; }
-  .ket-nilai { font-size: 12.5px; }
-  .ket-nilai .judul { font-weight: bold; margin-bottom: 4px; }
-  .ttd { margin-top: 12px; font-size: 13px; page-break-inside: avoid; width: 100%; }
-  .ttd td { border: none; padding: 0 6px; }
-  .ttd .garis { margin: 78px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 195px; max-width: 100%; text-align: center; }
-  .ttd .ttd-img-wrap { height: 78px; display: flex; align-items: center; justify-content: center; overflow: visible; }
-  .ttd .ttd-img-wrap img { max-height: 78px; max-width: 165px; width: auto; height: auto; object-fit: contain; display: block; mix-blend-mode: multiply; }
-  .page.cover { padding: 18mm 18mm 14mm; }
-  .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
-  .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
-  /* Watermark di tengah ruang cover, proporsional terhadap jarak judul & identitas. */
-  .cover-watermark { position: absolute; top: 47%; left: 0; right: 0; transform: translateY(-50%); text-align: center; }
-  .cover-watermark img { width: 62%; opacity: .22; }
-  /* Identitas cover: kotak luar saja dengan font hitam semua tanpa border dalam. */
-  .cover-identitas { position: absolute; bottom: 30mm; left: 0; right: 0; margin: 0 auto; width: 152mm; border: 2px solid #111; border-radius: 6px; padding: 10px 18px; }
-  .cover-identitas table { width: 100%; border: none; border-collapse: collapse; }
-  .cover-identitas td { padding: 7px 0; font-size: 15.5px; color: #000; border: none; }
-  .cover-identitas .lbl { background: transparent; color: #000; font-weight: bold; text-align: left; width: 46mm; padding: 7px 6px; font-size: 14.5px; letter-spacing: 1.2px; border: none; }
-  .cover-identitas .titik { width: 8mm; text-align: center; font-weight: bold; color: #000; border: none; }
-  .cover-identitas .val { border: none; color: #000; text-align: left; font-weight: bold; padding: 7px 8px; }
-`)}</style>
-</head><body>
-
-<!-- ============ HALAMAN 1: COVER ============ -->
+  const html = `
+<!-- ============ HALAMAN 1: COVER (${esc(o.nama)}) ============ -->
 <div class="page cover">
   <table style="border:none"><tr>
     <td style="border:none;width:145px;vertical-align:middle">${o.logoCover || o.logo ? `<img src="${o.logoCover || o.logo}" alt="Logo" style="width:140px;height:68px;object-fit:contain;display:block" />` : ''}</td>
@@ -341,7 +348,7 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
   </div>
 </div>
 
-<!-- ============ HALAMAN 2: ISI RAPORT ============ -->
+<!-- ============ HALAMAN 2: ISI RAPORT (${esc(o.nama)}) ============ -->
 <div class="page isi">
   <div class="kop-raport">${kopInstansi(o)}</div>
   <p class="judul-raport">PENCAPAIAN KOMPETENSI PESERTA DIDIK</p>
@@ -413,6 +420,25 @@ export function htmlRaportBaru(opsi: OpsiRaport): string {
       </td>
     </tr>
   </table>
-</div>
+</div>`
+
+  return { nama: o.nama, html }
+}
+
+/** HTML lengkap raport satu siswa: halaman 1 cover, halaman 2 isi. */
+export function htmlRaportBaru(opsi: OpsiRaport): string {
+  const { nama, html } = renderHalamanRaport(opsi)
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Raport ${esc(nama)}</title>
+<style>${CSS_RAPORT}</style>
+</head><body>${html}
+</body></html>`
+}
+
+/** HTML gabungan raport banyak siswa (setiap siswa 2 halaman A4: Cover + Isi) untuk backup & cetak massal. */
+export function htmlRaportBatch(daftar: OpsiRaport[], judulDokumen = 'Backup Raport'): string {
+  const isi = daftar.map((item) => renderHalamanRaport(item).html).join('\n')
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(judulDokumen)}</title>
+<style>${CSS_RAPORT}</style>
+</head><body>${isi}
 </body></html>`
 }
