@@ -161,7 +161,7 @@ model Setoran {
   id              String   @id @default(cuid())
   tipe            String
   siswaId         String
-  siswa           Siswa    @relation(fields: [siswaId], references: [id])
+  siswa           Siswa    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
   programId       String?
   program         Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
   musyrifId       String?

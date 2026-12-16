@@ -442,3 +442,90 @@ export function htmlRaportBatch(daftar: OpsiRaport[], judulDokumen = 'Backup Rap
 </head><body>${isi}
 </body></html>`
 }
+
+/** Path default gambar latar template sertifikat resmi. */
+export const SERTIFIKAT_BG_URL = '/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'
+
+/** HTML sertifikat penghargaan (A4 landscape) memakai template resmi yang dilampirkan. */
+export function htmlSertifikat(o: {
+  nama: string
+  programKelas: string
+  predikat: string
+  tanggalBulan: string
+  bgTemplate: string
+}): string {
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sertifikat ${esc(o.nama)}</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+    background: #fff;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .sertifikat {
+    position: relative;
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+  }
+  .sertifikat img.bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .isian {
+    position: absolute;
+    z-index: 2;
+    left: 16%;
+    right: 16%;
+    text-align: center;
+    color: #000;
+    font-weight: bold;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .baris-1 { top: 39.6%; font-size: 24px; letter-spacing: 0.4px; }
+  .baris-2 { top: 51.3%; font-size: 22px; }
+  .baris-3 { top: 62.7%; font-size: 22px; }
+  .tanggal-cetak {
+    position: absolute;
+    z-index: 2;
+    left: 47.2%;
+    width: 9.2%;
+    top: 70.75%;
+    transform: translateY(-50%);
+    text-align: center;
+    color: #000;
+    font-style: italic;
+    font-weight: bold;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+</style>
+</head><body>
+  <div class="sertifikat">
+    ${o.bgTemplate ? `<img class="bg" src="${esc(o.bgTemplate)}" alt="Template Sertifikat" />` : ''}
+    <div class="isian baris-1">${esc(o.nama)}</div>
+    <div class="isian baris-2">${esc(o.programKelas)}</div>
+    <div class="isian baris-3">${esc(o.predikat)}</div>
+    <div class="tanggal-cetak">${esc(o.tanggalBulan)}</div>
+  </div>
+</body></html>`
+}
+

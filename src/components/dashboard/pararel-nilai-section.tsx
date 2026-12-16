@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Award,
   FileSpreadsheet,
   Medal,
   Printer,
@@ -18,8 +19,8 @@ import {
 import { toast } from 'sonner'
 import * as XLSX from 'xlsx'
 import { api } from '@/lib/client'
-import { labelTahunAjaran } from '@/lib/format'
-import { formatNilai2, predikatDari } from '@/lib/raport'
+import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
+import { formatNilai2, htmlSertifikat, predikatDari, SERTIFIKAT_BG_URL } from '@/lib/raport'
 import type { BackupRaportData, BackupRaportSiswa } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,24 @@ interface PararelRow {
   nilaiUjian: number | null
   nilaiAkhir: number
   predikat: string
+}
+
+const JUMLAH_SERTIFIKAT_PARAREL = 3
+
+function bacaDataUri(url: string): Promise<string | null> {
+  return fetch(url)
+    .then((r) => (r.ok ? r.blob() : null))
+    .then(
+      (b) =>
+        b &&
+        new Promise<string | null>((res) => {
+          const rd = new FileReader()
+          rd.onload = () => res(typeof rd.result === 'string' ? rd.result : null)
+          rd.onerror = () => res(null)
+          rd.readAsDataURL(b)
+        })
+    )
+    .catch(() => null)
 }
 
 function escHtml(t: string): string {
@@ -232,8 +251,19 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
 
   const [programAktif, setProgramAktif] = useState<string>('')
   const [cari, setCari] = useState('')
+  const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   const [cetakHtml, setCetakHtml] = useState<{ judul: string; html: string } | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  useEffect(() => {
+    let mounted = true
+    bacaDataUri(SERTIFIKAT_BG_URL).then((bg) => {
+      if (mounted) setSertifikatBg(bg)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -342,6 +372,25 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
     setCetakHtml({
       judul: `Pararel Nilai — Program ${programTerpilih}`,
       html: htmlCetakPararel(programTerpilih, rowsProgram, data.tahunAjaran, data.semester),
+    })
+  }
+
+  const bukaSertifikat = (r: PararelRow) => {
+    if (r.peringkat > JUMLAH_SERTIFIKAT_PARAREL) return
+    const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
+    const bgTemplate =
+      sertifikatBg ||
+      (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
+    setCetakHtml({
+      judul: `Sertifikat — ${r.nama} (Pararel #${r.peringkat} ${r.program})`,
+      html: htmlSertifikat({
+        nama: r.nama,
+        programKelas: r.program,
+        predikat: r.predikat,
+        tanggalBulan,
+        bgTemplate,
+      }),
     })
   }
 
@@ -498,6 +547,17 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {r.predikat} • Musyrif: {r.musyrifNama || '-'}
                   </p>
+                  <div className="mt-2.5 flex justify-end">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      onClick={() => bukaSertifikat(r)}
+                    >
+                      <Award className="h-3.5 w-3.5" aria-hidden />
+                      Sertifikat
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -548,6 +608,7 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
                       <TableHead className="text-center">Nilai Ujian</TableHead>
                       <TableHead className="text-center">Nilai Akhir</TableHead>
                       <TableHead className="text-center">Predikat</TableHead>
+                      <TableHead className="text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -582,6 +643,21 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
                         <TableCell className="text-center text-xs font-medium">
                           {r.predikat}
                         </TableCell>
+                        <TableCell className="text-right">
+                          {r.peringkat <= JUMLAH_SERTIFIKAT_PARAREL ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs"
+                              onClick={() => bukaSertifikat(r)}
+                            >
+                              <Award className="h-3.5 w-3.5" aria-hidden />
+                              Sertifikat
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -593,27 +669,42 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
                 {rowsTersaring.map((r) => (
                   <div
                     key={r.siswaId}
-                    className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                    className="flex flex-col gap-2 rounded-lg border p-3"
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <RankBadge rank={r.peringkat} />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{r.nama}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          Kelas {r.kelas || '-'} • {r.halaqohNama}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <RankBadge rank={r.peringkat} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{r.nama}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            Kelas {r.kelas || '-'} • {r.halaqohNama}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                            TP: {r.rataTp !== null ? formatNilai2(r.rataTp) : '—'} • Ujian:{' '}
+                            {r.nilaiUjian !== null ? formatNilai2(r.nilaiUjian) : '—'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                          {formatNilai2(r.nilaiAkhir)}
                         </p>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
-                          TP: {r.rataTp !== null ? formatNilai2(r.rataTp) : '—'} • Ujian:{' '}
-                          {r.nilaiUjian !== null ? formatNilai2(r.nilaiUjian) : '—'}
-                        </p>
+                        <p className="text-[10px] text-muted-foreground">{r.predikat}</p>
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {formatNilai2(r.nilaiAkhir)}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{r.predikat}</p>
-                    </div>
+                    {r.peringkat <= JUMLAH_SERTIFIKAT_PARAREL ? (
+                      <div className="flex justify-end border-t pt-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs"
+                          onClick={() => bukaSertifikat(r)}
+                        >
+                          <Award className="h-3.5 w-3.5" aria-hidden />
+                          Sertifikat
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -628,7 +719,7 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
           <DialogHeader>
             <DialogTitle>{cetakHtml?.judul}</DialogTitle>
             <DialogDescription>
-              Periksa daftar pararel nilai, lalu tekan Cetak untuk mencetak atau menyimpan sebagai PDF.
+              Periksa tampilan dokumen, lalu tekan Cetak untuk mencetak atau menyimpan sebagai PDF.
             </DialogDescription>
           </DialogHeader>
           <iframe

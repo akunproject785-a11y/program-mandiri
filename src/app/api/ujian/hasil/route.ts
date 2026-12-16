@@ -46,8 +46,9 @@ function mapUjian(u: UjianWithRelasi) {
  * GET /api/ujian/hasil — rekap nilai ujian seluruh siswa binaan musyrif untuk
  * menu "Hasil Ujian" (dashboard musyrif), dikelompokkan per siswa dan DIURUT
  * dari nilai tertinggi. Setiap baris membawa detail seluruh ujian siswa
- * (dengan breakdown nilai per TP) sebagai bahan cetak raport; 3 teratas layak
- * cetak sertifikat (ditentukan di UI berdasarkan urutan).
+ * (dengan breakdown nilai per TP) sebagai bahan cetak raport; status layak
+ * cetak sertifikat dihitung dari 3 teratas PARAREL per Program Kelas (lintas
+ * seluruh halaqoh), bukan 3 teratas per halaqoh.
  * Data hanya milik tahun ajaran aktif; menu kosong bila Ujian nonaktif.
  */
 export async function GET() {
@@ -64,25 +65,164 @@ export async function GET() {
       db.musyrif.findUnique({ where: { id: musyrifId }, select: { namaLengkap: true, nik: true } }),
     ])
     const tahunAjaran = taAktif?.label ?? ''
+    const semester = taAktif?.semester ?? null
     if (!aktif || !tahunAjaran) {
       return NextResponse.json({
         aktif,
         tahunAjaran,
-        semester: taAktif?.semester ?? null,
+        semester,
         musyrifNama: musyrif?.namaLengkap ?? '',
         musyrifNik: musyrif?.nik ?? '',
         items: [],
       })
     }
 
-    const rows = await db.ujian.findMany({
-      where: { musyrifId, tahunAjaran },
-      orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
-      take: 500,
-      include: ujianInclude,
-    })
+    const nilaiUjianKey = `nilai_ujian:${tahunAjaran}:${semester ?? 'null'}`
 
-    // Kelompokkan per siswa: jumlah ujian, total nilai, dan detail lengkap.
+    const [rows, semuaUjian, settingNilaiUjian] = await Promise.all([
+      db.ujian.findMany({
+        where: { musyrifId, tahunAjaran },
+        orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
+        take: 500,
+        include: ujianInclude,
+      }),
+      db.ujian.findMany({
+        where: { tahunAjaran },
+        select: {
+          siswaId: true,
+          nilai: true,
+          siswa: {
+            select: {
+              nama: true,
+              program: { select: { nama: true } },
+              halaqoh: { select: { program: { select: { nama: true } } } },
+            },
+          },
+          nilaiTp: { select: { tpId: true, nilai: true } },
+        },
+      }),
+      db.setting.findUnique({ where: { key: nilaiUjianKey } }),
+    ])
+
+    // Baca peta Nilai Ujian semester aktif dari Setting (konsisten dengan Pararel Nilai).
+    const nilaiUjianMap: Record<string, number> = {}
+    if (settingNilaiUjian?.value) {
+      try {
+        const parsed = JSON.parse(settingNilaiUjian.value) as Record<string, unknown>
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'number' && Number.isFinite(v)) nilaiUjianMap[k] = v
+        }
+      } catch {
+        // abaikan JSON rusak
+      }
+    }
+
+    // Hitung peringkat pararel lintas seluruh halaqoh per Program Kelas.
+    type AggGlobal = {
+      nama: string
+      program: string
+      totalNilai: number
+      jumlahUjian: number
+      tpMap: Map<string, { sum: number; count: number }>
+    }
+    const aggGlobal = new Map<string, AggGlobal>()
+    for (const u of semuaUjian) {
+      let cur = aggGlobal.get(u.siswaId)
+      if (!cur) {
+        cur = {
+          nama: u.siswa?.nama ?? '',
+          program: u.siswa?.program?.nama || u.siswa?.halaqoh?.program?.nama || 'Tanpa Program',
+          totalNilai: 0,
+          jumlahUjian: 0,
+          tpMap: new Map(),
+        }
+        aggGlobal.set(u.siswaId, cur)
+      }
+      cur.totalNilai += u.nilai
+      cur.jumlahUjian += 1
+      for (const n of u.nilaiTp) {
+        const t = cur.tpMap.get(n.tpId)
+        if (t) {
+          t.sum += n.nilai
+          t.count += 1
+        } else {
+          cur.tpMap.set(n.tpId, { sum: n.nilai, count: 1 })
+        }
+      }
+    }
+
+    // Sertakan siswa yang baru memiliki Nilai Ujian (belum ada baris Ujian/TP) agar pararel 100% sinkron.
+    const extraSiswaIds = Object.keys(nilaiUjianMap).filter((id) => !aggGlobal.has(id))
+    if (extraSiswaIds.length > 0) {
+      const extraSiswa = await db.siswa.findMany({
+        where: { id: { in: extraSiswaIds } },
+        select: {
+          id: true,
+          nama: true,
+          program: { select: { nama: true } },
+          halaqoh: { select: { program: { select: { nama: true } } } },
+        },
+      })
+      for (const s of extraSiswa) {
+        aggGlobal.set(s.id, {
+          nama: s.nama,
+          program: s.program?.nama || s.halaqoh?.program?.nama || 'Tanpa Program',
+          totalNilai: 0,
+          jumlahUjian: 0,
+          tpMap: new Map(),
+        })
+      }
+    }
+
+    type PararelEntry = {
+      siswaId: string
+      nama: string
+      rataTp: number | null
+      nilaiUjian: number | null
+      nilaiAkhir: number
+    }
+    const grupProgram = new Map<string, PararelEntry[]>()
+    for (const [siswaId, agg] of aggGlobal.entries()) {
+      let rataTp: number | null = null
+      if (agg.tpMap.size > 0) {
+        let sumTp = 0
+        for (const t of agg.tpMap.values()) sumTp += t.sum / t.count
+        rataTp = sumTp / agg.tpMap.size
+      } else if (agg.jumlahUjian > 0) {
+        rataTp = agg.totalNilai / agg.jumlahUjian
+      }
+      const nilaiUjian = Object.prototype.hasOwnProperty.call(nilaiUjianMap, siswaId)
+        ? nilaiUjianMap[siswaId]
+        : null
+      if (rataTp === null && nilaiUjian === null) continue
+
+      const nilaiAkhir =
+        rataTp !== null && nilaiUjian !== null
+          ? (rataTp + nilaiUjian) / 2
+          : rataTp !== null
+            ? rataTp
+            : (nilaiUjian as number)
+
+      const list = grupProgram.get(agg.program) ?? []
+      list.push({ siswaId, nama: agg.nama, rataTp, nilaiUjian, nilaiAkhir })
+      grupProgram.set(agg.program, list)
+    }
+
+    const pararelRankBySiswa = new Map<string, number>()
+    for (const list of grupProgram.values()) {
+      list.sort(
+        (a, b) =>
+          b.nilaiAkhir - a.nilaiAkhir ||
+          (b.nilaiUjian ?? -1) - (a.nilaiUjian ?? -1) ||
+          (b.rataTp ?? -1) - (a.rataTp ?? -1) ||
+          a.nama.localeCompare(b.nama)
+      )
+      list.forEach((entry, idx) => {
+        pararelRankBySiswa.set(entry.siswaId, idx + 1)
+      })
+    }
+
+    // Kelompokkan per siswa binaan musyrif: jumlah ujian, total nilai, dan detail lengkap.
     const perSiswa = new Map<
       string,
       {
@@ -115,23 +255,28 @@ export async function GET() {
     }
 
     const items = [...perSiswa.entries()]
-      .map(([siswaId, s]) => ({
-        siswaId,
-        siswaNama: s.siswaNama,
-        halaqohNama: s.halaqohNama,
-        nis: s.nis,
-        kelas: s.kelas,
-        program: s.program,
-        jumlahUjian: s.detail.length,
-        rataNilai: Math.round(s.total / s.detail.length),
-        detail: s.detail,
-      }))
+      .map(([siswaId, s]) => {
+        const peringkatPararel = pararelRankBySiswa.get(siswaId) ?? null
+        return {
+          siswaId,
+          siswaNama: s.siswaNama,
+          halaqohNama: s.halaqohNama,
+          nis: s.nis,
+          kelas: s.kelas,
+          program: s.program,
+          jumlahUjian: s.detail.length,
+          rataNilai: Math.round(s.total / s.detail.length),
+          peringkatPararel,
+          layakSertifikat: peringkatPararel !== null && peringkatPararel <= 3,
+          detail: s.detail,
+        }
+      })
       .sort((a, b) => b.rataNilai - a.rataNilai || a.siswaNama.localeCompare(b.siswaNama))
 
     return NextResponse.json({
       aktif,
       tahunAjaran,
-      semester: taAktif?.semester ?? null,
+      semester,
       musyrifNama: musyrif?.namaLengkap ?? '',
       musyrifNik: musyrif?.nik ?? '',
       items,

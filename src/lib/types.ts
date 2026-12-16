@@ -421,6 +421,10 @@ export interface HasilUjianItem {
   jumlahUjian: number
   /** Rata-rata nilai seluruh ujian siswa (0–100). */
   rataNilai: number
+  /** Peringkat pararel siswa pada program kelasnya (lintas seluruh halaqoh). */
+  peringkatPararel?: number | null
+  /** True hanya jika siswa masuk 3 teratas pararel pada program kelasnya. */
+  layakSertifikat?: boolean
   /** Detail seluruh ujian siswa (urut tanggal terbaru) — bahan cetak raport. */
   detail: UjianItem[]
 }
@@ -450,7 +454,7 @@ export interface HasilUjianData {
   semester: number | null
   musyrifNama: string
   musyrifNik?: string
-  /** Terurut nilai tertinggi; 3 teratas layak mencetak sertifikat. */
+  /** Terurut nilai tertinggi; 3 teratas pararel per program kelas layak mencetak sertifikat. */
   items: HasilUjianItem[]
 }
 

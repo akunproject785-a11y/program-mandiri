@@ -96,7 +96,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
   }
 }
 
-/** DELETE /api/siswa/:id — admin. 409 jika masih punya setoran */
+/** DELETE /api/siswa/:id — admin. Menghapus siswa beserta seluruh setoran, ujian (TP & nilai ujian), absensi, dan catatan raport terkait. */
 export async function DELETE(_request: Request, { params }: RouteParams) {
   try {
     const auth = await requireAdmin()
@@ -108,16 +108,45 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: 'Siswa tidak ditemukan' }, { status: 404 })
     }
 
-    const setoranCount = await db.setoran.count({ where: { siswaId: id } })
-    if (setoranCount > 0) {
-      return NextResponse.json(
-        { error: 'Siswa masih memiliki data setoran. Hapus setoran terlebih dahulu.' },
-        { status: 409 }
-      )
-    }
+    const result = await db.$transaction(async (tx) => {
+      await tx.nilaiTp.deleteMany({ where: { ujian: { siswaId: id } } })
+      const deletedUjian = await tx.ujian.deleteMany({ where: { siswaId: id } })
+      const deletedSetoran = await tx.setoran.deleteMany({ where: { siswaId: id } })
+      await tx.absensiSiswa.deleteMany({ where: { siswaId: id } })
 
-    await db.siswa.delete({ where: { id } })
-    return NextResponse.json({ ok: true })
+      // Hapus catatan raport milik siswa ini pada semua tahun ajaran.
+      await tx.setting.deleteMany({
+        where: { key: { startsWith: `raport_catatan:${id}:` } },
+      })
+
+      // Hapus entri nilai ujian semester milik siswa ini pada semua tahun ajaran/semester.
+      const nilaiUjianRows = await tx.setting.findMany({
+        where: { key: { startsWith: 'nilai_ujian:' } },
+      })
+      for (const row of nilaiUjianRows) {
+        try {
+          const parsed = JSON.parse(row.value) as Record<string, unknown>
+          if (Object.prototype.hasOwnProperty.call(parsed, id)) {
+            delete parsed[id]
+            await tx.setting.update({
+              where: { key: row.key },
+              data: { value: JSON.stringify(parsed) },
+            })
+          }
+        } catch {
+          // Abaikan bila format JSON Setting rusak
+        }
+      }
+
+      await tx.siswa.delete({ where: { id } })
+
+      return {
+        deletedSetoran: deletedSetoran.count,
+        deletedUjian: deletedUjian.count,
+      }
+    })
+
+    return NextResponse.json({ ok: true, ...result })
   } catch (e) {
     console.error('[siswa/:id DELETE]', e)
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 })

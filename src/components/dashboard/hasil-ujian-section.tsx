@@ -4,7 +4,7 @@
  * Section Hasil Ujian (musyrif) — tampil sebagai menu dashboard bila admin
  * mengaktifkan menu Ujian. Isinya rekap nilai seluruh siswa binaan pada tahun
  * ajaran aktif, DIURUT dari nilai tertinggi:
- *  - 3 teratas → tombol "Cetak Sertifikat" (A4 landscape, peringkat & nilai);
+ *  - 3 teratas pararel per program kelas → tombol "Cetak Sertifikat" (A4 landscape);
  *  - semua baris → tombol "Cetak Raport" (A4 portrait, rincian per ujian & TP).
  * Cetak memakai Dialog preview (iframe) lalu window.print() — tanpa file server.
  */
@@ -13,7 +13,7 @@ import { Award, Printer, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
-import { htmlRaportBaru, predikatDari } from '@/lib/raport'
+import { htmlRaportBaru, htmlSertifikat, predikatDari, SERTIFIKAT_BG_URL } from '@/lib/raport'
 import type { HasilUjianData, HasilUjianItem, RaportConfig, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -105,97 +105,6 @@ function bacaDataUri(url: string): Promise<string | null> {
     .catch(() => null)
 }
 
-function esc(t: string): string {
-  return t
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-/** HTML sertifikat penghargaan (A4 landscape) memakai template resmi yang dilampirkan. */
-function htmlSertifikat(o: {
-  nama: string
-  programKelas: string
-  predikat: string
-  tanggalBulan: string
-  bgTemplate: string
-}): string {
-  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sertifikat ${esc(o.nama)}</title>
-<style>
-  @page { size: A4 landscape; margin: 0; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 297mm;
-    height: 210mm;
-    overflow: hidden;
-    background: #fff;
-    font-family: Georgia, 'Times New Roman', serif;
-  }
-  .sertifikat {
-    position: relative;
-    width: 297mm;
-    height: 210mm;
-    overflow: hidden;
-  }
-  .sertifikat img.bg {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-    display: block;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .isian {
-    position: absolute;
-    z-index: 2;
-    left: 16%;
-    right: 16%;
-    text-align: center;
-    color: #000;
-    font-weight: bold;
-    transform: translateY(-50%);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .baris-1 { top: 39.6%; font-size: 24px; letter-spacing: 0.4px; }
-  .baris-2 { top: 51.3%; font-size: 22px; }
-  .baris-3 { top: 62.7%; font-size: 22px; }
-  .tanggal-cetak {
-    position: absolute;
-    z-index: 2;
-    left: 47.2%;
-    width: 9.2%;
-    top: 70.75%;
-    transform: translateY(-50%);
-    text-align: center;
-    color: #000;
-    font-style: italic;
-    font-weight: bold;
-    font-size: 14px;
-    line-height: 1;
-    white-space: nowrap;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-</style>
-</head><body>
-  <div class="sertifikat">
-    ${o.bgTemplate ? `<img class="bg" src="${esc(o.bgTemplate)}" alt="Template Sertifikat" />` : ''}
-    <div class="isian baris-1">${esc(o.nama)}</div>
-    <div class="isian baris-2">${esc(o.programKelas)}</div>
-    <div class="isian baris-3">${esc(o.predikat)}</div>
-    <div class="tanggal-cetak">${esc(o.tanggalBulan)}</div>
-  </div>
-</body></html>`
-}
-
 /** HTML raport ujian per siswa (A4 portrait) — rincian seluruh ujian & nilai per TP. */
 type CetakState = { judul: string; html: string } | null
 
@@ -278,7 +187,7 @@ export default function HasilUjianSection() {
       bacaDataUri('/images/kop-oemah.png'),
       bacaDataUri('/images/cover-logo-gabungan.png'),
       bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
-      bacaDataUri('/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'),
+      bacaDataUri(SERTIFIKAT_BG_URL),
       bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
     ]).then(([logo, kemenag, oemah, cover, banner, sertifikat, ttdKetua]) => {
       if (logo) setLogoUrl(logo)
@@ -413,23 +322,26 @@ export default function HasilUjianSection() {
     iframeRaportRef.current?.contentWindow?.print()
   }
 
-  const bukaSertifikat = (item: HasilUjianItem, rank: number) => {
+  const bukaSertifikat = (item: HasilUjianItem, rankPararel: number) => {
+    const tpRows = rowsTp(item)
+    const rataTpExact =
+      tpRows.length > 0
+        ? tpRows.reduce((sum, r) => sum + r.nilai, 0) / tpRows.length
+        : item.rataNilai
     const nilaiUjian = nilaiUjianMap[item.siswaId]
     const nilaiAkhir =
       typeof nilaiUjian === 'number' && Number.isFinite(nilaiUjian)
-        ? (item.rataNilai + nilaiUjian) / 2
-        : item.rataNilai
+        ? (rataTpExact + nilaiUjian) / 2
+        : rataTpExact
     const programKelas = item.program || item.halaqohNama || item.kelas || '-'
     const predikat = predikatDari(nilaiAkhir)
     const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
     const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
     const bgTemplate =
       sertifikatBg ||
-      (typeof window !== 'undefined'
-        ? `${window.location.origin}/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg`
-        : '')
+      (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
     setCetak({
-      judul: `Sertifikat — ${item.siswaNama} (Peringkat ${rank})`,
+      judul: `Sertifikat — ${item.siswaNama} (Pararel #${rankPararel} ${programKelas})`,
       html: htmlSertifikat({
         nama: item.siswaNama,
         programKelas,
@@ -452,16 +364,9 @@ export default function HasilUjianSection() {
       await api(`/api/ujian/hasil?siswaId=${encodeURIComponent(hapusTarget.siswaId)}`, {
         method: 'DELETE',
       })
-      setData((prev) =>
-        prev ? { ...prev, items: prev.items.filter((i) => i.siswaId !== hapusTarget.siswaId) } : prev
-      )
-      setNilaiUjianMap((prev) => {
-        const next = { ...prev }
-        delete next[hapusTarget.siswaId]
-        return next
-      })
       toast.success(`Nilai TP & ujian ${hapusTarget.siswaNama} dihapus`)
       setHapusTarget(null)
+      muat()
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -480,7 +385,7 @@ export default function HasilUjianSection() {
         title="Hasil Ujian"
         description={
           data.tahunAjaran
-            ? `Rekap nilai ujian hafalan binaan Anda pada ${labelTahunAjaran(data.tahunAjaran)}, terurut dari nilai tertinggi. ${JUMLAH_SERTIFIKAT} teratas dapat mencetak sertifikat, dan setiap siswa dapat mencetak raport.`
+            ? `Rekap nilai ujian hafalan binaan Anda pada ${labelTahunAjaran(data.tahunAjaran)}, terurut dari nilai tertinggi. Tombol sertifikat hanya muncul untuk ${JUMLAH_SERTIFIKAT} teratas pararel per program kelas, dan setiap siswa dapat mencetak raport.`
             : 'Rekap nilai ujian hafalan binaan Anda.'
         }
       >
@@ -540,7 +445,10 @@ export default function HasilUjianSection() {
                 <TableBody>
                   {data.items.map((item, idx) => {
                     const rank = idx + 1
-                    const layakSertifikat = rank <= JUMLAH_SERTIFIKAT
+                    const rankPararel = item.peringkatPararel ?? null
+                    const layakSertifikat = Boolean(
+                      item.layakSertifikat && rankPararel !== null && rankPararel <= JUMLAH_SERTIFIKAT
+                    )
                     return (
                       <TableRow key={item.siswaId}>
                         <TableCell className="text-center">
@@ -550,6 +458,18 @@ export default function HasilUjianSection() {
                           <p className="font-medium">{item.siswaNama}</p>
                           <p className="text-xs text-muted-foreground">
                             {item.halaqohNama || '—'}
+                            {item.program ? ` • ${item.program}` : ''}
+                            {rankPararel !== null ? (
+                              <span
+                                className={
+                                  layakSertifikat
+                                    ? ' ml-1.5 font-semibold text-amber-700 dark:text-amber-400'
+                                    : ' ml-1.5'
+                                }
+                              >
+                                • Pararel #{rankPararel}
+                              </span>
+                            ) : null}
                           </p>
                         </TableCell>
                         <TableCell className="text-center tabular-nums">{item.jumlahUjian}</TableCell>
@@ -563,12 +483,12 @@ export default function HasilUjianSection() {
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-1.5">
-                            {layakSertifikat ? (
+                            {layakSertifikat && rankPararel !== null ? (
                               <Button
                                 size="sm"
                                 variant="outline"
                                 className="h-8"
-                                onClick={() => bukaSertifikat(item, rank)}
+                                onClick={() => bukaSertifikat(item, rankPararel)}
                               >
                                 <Award className="h-3.5 w-3.5" /> Sertifikat
                               </Button>

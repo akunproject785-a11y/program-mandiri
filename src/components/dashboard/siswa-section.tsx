@@ -282,7 +282,7 @@ export default function SiswaSection() {
     setDeleting(true)
     try {
       await api<{ ok: boolean }>(`/api/siswa/${deleteTarget.id}`, { method: 'DELETE' })
-      toast.success('Siswa berhasil dihapus')
+      toast.success('Siswa beserta seluruh data setoran dan ujiannya berhasil dihapus')
       setDeleteTarget(null)
       refresh()
     } catch (err) {
@@ -760,7 +760,7 @@ export default function SiswaSection() {
         title="Hapus Siswa"
         description={
           deleteTarget
-            ? `Hapus siswa "${deleteTarget.nama}" (NIS ${deleteTarget.nis})? Tindakan ini tidak dapat dibatalkan.`
+            ? `Hapus siswa "${deleteTarget.nama}" (NIS ${deleteTarget.nis})? Seluruh data setoran, nilai ujian/TP, catatan raport, dan absensi yang berhubungan dengan siswa ini juga akan ikut terhapus permanen.`
             : undefined
         }
         loading={deleting}
