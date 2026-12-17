@@ -447,7 +447,7 @@ export function htmlRaportBatch(daftar: OpsiRaport[], judulDokumen = 'Backup Rap
 export const SERTIFIKAT_BG_URL = '/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'
 
 /** Path gambar latar template sertifikat warna hijau #008000 khusus program kelas Dasar Metode Anaba. */
-export const SERTIFIKAT_BG_ANABA_URL = '/assets/aistudio/sertifikat_anaba_008000.jpeg'
+export const SERTIFIKAT_BG_ANABA_URL = '/assets/aistudio/sertifikat_anaba_008000.jpeg?v=2'
 
 /** Deteksi apakah program kelas merupakan Program Dasar Metode Anaba (memakai tema warna #008000). */
 export function isProgramDasarAnaba(programKelas: string): boolean {
