@@ -13,7 +13,14 @@ import { Award, Printer, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
-import { htmlRaportBaru, htmlSertifikat, predikatDari, SERTIFIKAT_BG_URL } from '@/lib/raport'
+import {
+  htmlRaportBaru,
+  htmlSertifikat,
+  isProgramDasarAnaba,
+  predikatDari,
+  SERTIFIKAT_BG_ANABA_URL,
+  SERTIFIKAT_BG_URL,
+} from '@/lib/raport'
 import type { HasilUjianData, HasilUjianItem, RaportConfig, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -126,8 +133,9 @@ export default function HasilUjianSection() {
   const [coverLogo, setCoverLogo] = useState<string | null>(null)
   // Gambar kop instansi utuh untuk header halaman 2 raport.
   const [kopBanner, setKopBanner] = useState<string | null>(null)
-  // Template desain sertifikat penghargaan (A4 landscape).
+  // Template desain sertifikat penghargaan (A4 landscape): default emas & hijau #008000 untuk Dasar Metode Anaba.
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
+  const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
   // Gambar tanda tangan Ketua Program Qur'an untuk halaman 2 raport.
   const [ttdKetuaUrl, setTtdKetuaUrl] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
@@ -188,14 +196,16 @@ export default function HasilUjianSection() {
       bacaDataUri('/images/cover-logo-gabungan.png'),
       bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
       bacaDataUri(SERTIFIKAT_BG_URL),
+      bacaDataUri(SERTIFIKAT_BG_ANABA_URL),
       bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
-    ]).then(([logo, kemenag, oemah, cover, banner, sertifikat, ttdKetua]) => {
+    ]).then(([logo, kemenag, oemah, cover, banner, sertifikat, sertifikatAnaba, ttdKetua]) => {
       if (logo) setLogoUrl(logo)
       setKopKemenag(kemenag)
       setKopOemah(oemah)
       setCoverLogo(cover)
       setKopBanner(banner)
       setSertifikatBg(sertifikat)
+      setSertifikatBgAnaba(sertifikatAnaba)
       setTtdKetuaUrl(ttdKetua)
     })
   }, [])
@@ -337,9 +347,12 @@ export default function HasilUjianSection() {
     const predikat = predikatDari(nilaiAkhir)
     const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
     const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
-    const bgTemplate =
-      sertifikatBg ||
-      (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
+    const isAnaba = isProgramDasarAnaba(programKelas)
+    const bgTemplate = isAnaba
+      ? sertifikatBgAnaba ||
+        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
+      : sertifikatBg ||
+        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
     setCetak({
       judul: `Sertifikat — ${item.siswaNama} (Pararel #${rankPararel} ${programKelas})`,
       html: htmlSertifikat({

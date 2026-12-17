@@ -20,7 +20,14 @@ import { toast } from 'sonner'
 import * as XLSX from 'xlsx'
 import { api } from '@/lib/client'
 import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
-import { formatNilai2, htmlSertifikat, predikatDari, SERTIFIKAT_BG_URL } from '@/lib/raport'
+import {
+  formatNilai2,
+  htmlSertifikat,
+  isProgramDasarAnaba,
+  predikatDari,
+  SERTIFIKAT_BG_ANABA_URL,
+  SERTIFIKAT_BG_URL,
+} from '@/lib/raport'
 import type { BackupRaportData, BackupRaportSiswa } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -252,14 +259,20 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
   const [programAktif, setProgramAktif] = useState<string>('')
   const [cari, setCari] = useState('')
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
+  const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
   const [cetakHtml, setCetakHtml] = useState<{ judul: string; html: string } | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
     let mounted = true
-    bacaDataUri(SERTIFIKAT_BG_URL).then((bg) => {
-      if (mounted) setSertifikatBg(bg)
-    })
+    Promise.all([bacaDataUri(SERTIFIKAT_BG_URL), bacaDataUri(SERTIFIKAT_BG_ANABA_URL)]).then(
+      ([bg, bgAnaba]) => {
+        if (mounted) {
+          setSertifikatBg(bg)
+          setSertifikatBgAnaba(bgAnaba)
+        }
+      }
+    )
     return () => {
       mounted = false
     }
@@ -379,9 +392,12 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
     if (r.peringkat > JUMLAH_SERTIFIKAT_PARAREL) return
     const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
     const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
-    const bgTemplate =
-      sertifikatBg ||
-      (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
+    const isAnaba = isProgramDasarAnaba(r.program)
+    const bgTemplate = isAnaba
+      ? sertifikatBgAnaba ||
+        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
+      : sertifikatBg ||
+        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
     setCetakHtml({
       judul: `Sertifikat — ${r.nama} (Pararel #${r.peringkat} ${r.program})`,
       html: htmlSertifikat({
