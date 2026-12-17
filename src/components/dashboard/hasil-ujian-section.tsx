@@ -135,7 +135,7 @@ export default function HasilUjianSection() {
   const [coverLogo, setCoverLogo] = useState<string | null>(null)
   // Gambar kop instansi utuh untuk header halaman 2 raport.
   const [kopBanner, setKopBanner] = useState<string | null>(null)
-  // Template desain sertifikat penghargaan (A4 landscape): default emas, hijau #008000 (Dasar Metode Anaba), biru #0000FF (Kelas Tahsin & Tilawah), hijau terang #00FF00 (Kelas Tahfidz Ziyadah).
+  // Template desain sertifikat penghargaan (A4 landscape): default emas, hijau #008000 (Dasar Metode Anaba), biru #0000FF (Kelas Tahsin & Tilawah), biru tua #00008B (Kelas Tahfidz Ziyadah).
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
   const [sertifikatBgTahsin, setSertifikatBgTahsin] = useState<string | null>(null)
