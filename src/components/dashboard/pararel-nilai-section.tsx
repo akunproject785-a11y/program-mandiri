@@ -23,10 +23,11 @@ import { formatTanggalIndo, labelTahunAjaran } from '@/lib/format'
 import {
   formatNilai2,
   htmlSertifikat,
-  isProgramDasarAnaba,
   predikatDari,
   SERTIFIKAT_BG_ANABA_URL,
+  SERTIFIKAT_BG_TAHSIN_TILAWAH_URL,
   SERTIFIKAT_BG_URL,
+  temaSertifikatDariProgram,
 } from '@/lib/raport'
 import type { BackupRaportData, BackupRaportSiswa } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
@@ -260,19 +261,23 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
   const [cari, setCari] = useState('')
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
+  const [sertifikatBgTahsin, setSertifikatBgTahsin] = useState<string | null>(null)
   const [cetakHtml, setCetakHtml] = useState<{ judul: string; html: string } | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
     let mounted = true
-    Promise.all([bacaDataUri(SERTIFIKAT_BG_URL), bacaDataUri(SERTIFIKAT_BG_ANABA_URL)]).then(
-      ([bg, bgAnaba]) => {
-        if (mounted) {
-          setSertifikatBg(bg)
-          setSertifikatBgAnaba(bgAnaba)
-        }
+    Promise.all([
+      bacaDataUri(SERTIFIKAT_BG_URL),
+      bacaDataUri(SERTIFIKAT_BG_ANABA_URL),
+      bacaDataUri(SERTIFIKAT_BG_TAHSIN_TILAWAH_URL),
+    ]).then(([bg, bgAnaba, bgTahsin]) => {
+      if (mounted) {
+        setSertifikatBg(bg)
+        setSertifikatBgAnaba(bgAnaba)
+        setSertifikatBgTahsin(bgTahsin)
       }
-    )
+    })
     return () => {
       mounted = false
     }
@@ -392,12 +397,14 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
     if (r.peringkat > JUMLAH_SERTIFIKAT_PARAREL) return
     const hariIniIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
     const tanggalBulan = formatTanggalIndo(hariIniIso).replace(/\s+\d{4}$/, '')
-    const isAnaba = isProgramDasarAnaba(r.program)
-    const bgTemplate = isAnaba
-      ? sertifikatBgAnaba ||
-        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
-      : sertifikatBg ||
-        (typeof window !== 'undefined' ? `${window.location.origin}${SERTIFIKAT_BG_URL}` : '')
+    const tema = temaSertifikatDariProgram(r.program)
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    const bgTemplate =
+      tema === 'anaba'
+        ? sertifikatBgAnaba || (origin ? `${origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
+        : tema === 'tahsin-tilawah'
+          ? sertifikatBgTahsin || (origin ? `${origin}${SERTIFIKAT_BG_TAHSIN_TILAWAH_URL}` : '')
+          : sertifikatBg || (origin ? `${origin}${SERTIFIKAT_BG_URL}` : '')
     setCetakHtml({
       judul: `Sertifikat — ${r.nama} (Pararel #${r.peringkat} ${r.program})`,
       html: htmlSertifikat({

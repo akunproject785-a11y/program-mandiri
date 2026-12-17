@@ -449,9 +449,25 @@ export const SERTIFIKAT_BG_URL = '/assets/aistudio/WhatsApp_Image_2026-12-14_at_
 /** Path gambar latar template sertifikat warna hijau #008000 khusus program kelas Dasar Metode Anaba. */
 export const SERTIFIKAT_BG_ANABA_URL = '/assets/aistudio/sertifikat_anaba_008000.jpeg?v=2'
 
+/** Path gambar latar template sertifikat warna biru #0000FF khusus program Kelas Tahsin & Tilawah. */
+export const SERTIFIKAT_BG_TAHSIN_TILAWAH_URL = '/assets/aistudio/sertifikat_tahsin_tilawah_0000ff.jpeg'
+
 /** Deteksi apakah program kelas merupakan Program Dasar Metode Anaba (memakai tema warna #008000). */
 export function isProgramDasarAnaba(programKelas: string): boolean {
   return /anaba/i.test(String(programKelas ?? ''))
+}
+
+/** Deteksi apakah program kelas merupakan Kelas Tahsin & Tilawah (memakai tema warna #0000FF). */
+export function isProgramTahsinTilawah(programKelas: string): boolean {
+  const s = String(programKelas ?? '')
+  return !isProgramDasarAnaba(s) && /tahsin|tilawah/i.test(s)
+}
+
+/** Tema template sertifikat berdasarkan nama program kelas. */
+export function temaSertifikatDariProgram(programKelas: string): 'anaba' | 'tahsin-tilawah' | 'default' {
+  if (isProgramDasarAnaba(programKelas)) return 'anaba'
+  if (isProgramTahsinTilawah(programKelas)) return 'tahsin-tilawah'
+  return 'default'
 }
 
 /** HTML sertifikat penghargaan (A4 landscape) memakai template resmi yang dilampirkan. */
