@@ -452,6 +452,9 @@ export const SERTIFIKAT_BG_ANABA_URL = '/assets/aistudio/sertifikat_anaba_008000
 /** Path gambar latar template sertifikat warna biru #0000FF khusus program Kelas Tahsin & Tilawah. */
 export const SERTIFIKAT_BG_TAHSIN_TILAWAH_URL = '/assets/aistudio/sertifikat_tahsin_tilawah_0000ff.jpeg'
 
+/** Path gambar latar template sertifikat warna hijau terang #00FF00 khusus program Kelas Tahfidz Ziyadah. */
+export const SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL = '/assets/aistudio/sertifikat_tahfidz_ziyadah_00ff00.jpeg'
+
 /** Deteksi apakah program kelas merupakan Program Dasar Metode Anaba (memakai tema warna #008000). */
 export function isProgramDasarAnaba(programKelas: string): boolean {
   return /anaba/i.test(String(programKelas ?? ''))
@@ -463,10 +466,19 @@ export function isProgramTahsinTilawah(programKelas: string): boolean {
   return !isProgramDasarAnaba(s) && /tahsin|tilawah/i.test(s)
 }
 
+/** Deteksi apakah program kelas merupakan Kelas Tahfidz Ziyadah (memakai tema warna #00FF00). */
+export function isProgramTahfidzZiyadah(programKelas: string): boolean {
+  const s = String(programKelas ?? '')
+  return !isProgramDasarAnaba(s) && /ziyadah/i.test(s)
+}
+
 /** Tema template sertifikat berdasarkan nama program kelas. */
-export function temaSertifikatDariProgram(programKelas: string): 'anaba' | 'tahsin-tilawah' | 'default' {
+export function temaSertifikatDariProgram(
+  programKelas: string
+): 'anaba' | 'tahsin-tilawah' | 'tahfidz-ziyadah' | 'default' {
   if (isProgramDasarAnaba(programKelas)) return 'anaba'
   if (isProgramTahsinTilawah(programKelas)) return 'tahsin-tilawah'
+  if (isProgramTahfidzZiyadah(programKelas)) return 'tahfidz-ziyadah'
   return 'default'
 }
 

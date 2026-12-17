@@ -25,6 +25,7 @@ import {
   htmlSertifikat,
   predikatDari,
   SERTIFIKAT_BG_ANABA_URL,
+  SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL,
   SERTIFIKAT_BG_TAHSIN_TILAWAH_URL,
   SERTIFIKAT_BG_URL,
   temaSertifikatDariProgram,
@@ -262,6 +263,7 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
   const [sertifikatBgTahsin, setSertifikatBgTahsin] = useState<string | null>(null)
+  const [sertifikatBgZiyadah, setSertifikatBgZiyadah] = useState<string | null>(null)
   const [cetakHtml, setCetakHtml] = useState<{ judul: string; html: string } | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
@@ -271,11 +273,13 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
       bacaDataUri(SERTIFIKAT_BG_URL),
       bacaDataUri(SERTIFIKAT_BG_ANABA_URL),
       bacaDataUri(SERTIFIKAT_BG_TAHSIN_TILAWAH_URL),
-    ]).then(([bg, bgAnaba, bgTahsin]) => {
+      bacaDataUri(SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL),
+    ]).then(([bg, bgAnaba, bgTahsin, bgZiyadah]) => {
       if (mounted) {
         setSertifikatBg(bg)
         setSertifikatBgAnaba(bgAnaba)
         setSertifikatBgTahsin(bgTahsin)
+        setSertifikatBgZiyadah(bgZiyadah)
       }
     })
     return () => {
@@ -404,7 +408,10 @@ export default function PararelNilaiSection({ refreshKey }: { refreshKey: number
         ? sertifikatBgAnaba || (origin ? `${origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
         : tema === 'tahsin-tilawah'
           ? sertifikatBgTahsin || (origin ? `${origin}${SERTIFIKAT_BG_TAHSIN_TILAWAH_URL}` : '')
-          : sertifikatBg || (origin ? `${origin}${SERTIFIKAT_BG_URL}` : '')
+          : tema === 'tahfidz-ziyadah'
+            ? sertifikatBgZiyadah ||
+              (origin ? `${origin}${SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL}` : '')
+            : sertifikatBg || (origin ? `${origin}${SERTIFIKAT_BG_URL}` : '')
     setCetakHtml({
       judul: `Sertifikat — ${r.nama} (Pararel #${r.peringkat} ${r.program})`,
       html: htmlSertifikat({

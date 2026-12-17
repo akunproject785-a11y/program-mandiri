@@ -18,6 +18,7 @@ import {
   htmlSertifikat,
   predikatDari,
   SERTIFIKAT_BG_ANABA_URL,
+  SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL,
   SERTIFIKAT_BG_TAHSIN_TILAWAH_URL,
   SERTIFIKAT_BG_URL,
   temaSertifikatDariProgram,
@@ -134,10 +135,11 @@ export default function HasilUjianSection() {
   const [coverLogo, setCoverLogo] = useState<string | null>(null)
   // Gambar kop instansi utuh untuk header halaman 2 raport.
   const [kopBanner, setKopBanner] = useState<string | null>(null)
-  // Template desain sertifikat penghargaan (A4 landscape): default emas, hijau #008000 (Dasar Metode Anaba), biru #0000FF (Kelas Tahsin & Tilawah).
+  // Template desain sertifikat penghargaan (A4 landscape): default emas, hijau #008000 (Dasar Metode Anaba), biru #0000FF (Kelas Tahsin & Tilawah), hijau terang #00FF00 (Kelas Tahfidz Ziyadah).
   const [sertifikatBg, setSertifikatBg] = useState<string | null>(null)
   const [sertifikatBgAnaba, setSertifikatBgAnaba] = useState<string | null>(null)
   const [sertifikatBgTahsin, setSertifikatBgTahsin] = useState<string | null>(null)
+  const [sertifikatBgZiyadah, setSertifikatBgZiyadah] = useState<string | null>(null)
   // Gambar tanda tangan Ketua Program Qur'an untuk halaman 2 raport.
   const [ttdKetuaUrl, setTtdKetuaUrl] = useState<string | null>(null)
   // Dialog raport: siswa yang sedang dicetak + form catatan & setelan.
@@ -200,9 +202,21 @@ export default function HasilUjianSection() {
       bacaDataUri(SERTIFIKAT_BG_URL),
       bacaDataUri(SERTIFIKAT_BG_ANABA_URL),
       bacaDataUri(SERTIFIKAT_BG_TAHSIN_TILAWAH_URL),
+      bacaDataUri(SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL),
       bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
     ]).then(
-      ([logo, kemenag, oemah, cover, banner, sertifikat, sertifikatAnaba, sertifikatTahsin, ttdKetua]) => {
+      ([
+        logo,
+        kemenag,
+        oemah,
+        cover,
+        banner,
+        sertifikat,
+        sertifikatAnaba,
+        sertifikatTahsin,
+        sertifikatZiyadah,
+        ttdKetua,
+      ]) => {
         if (logo) setLogoUrl(logo)
         setKopKemenag(kemenag)
         setKopOemah(oemah)
@@ -211,6 +225,7 @@ export default function HasilUjianSection() {
         setSertifikatBg(sertifikat)
         setSertifikatBgAnaba(sertifikatAnaba)
         setSertifikatBgTahsin(sertifikatTahsin)
+        setSertifikatBgZiyadah(sertifikatZiyadah)
         setTtdKetuaUrl(ttdKetua)
       }
     )
@@ -360,7 +375,10 @@ export default function HasilUjianSection() {
         ? sertifikatBgAnaba || (origin ? `${origin}${SERTIFIKAT_BG_ANABA_URL}` : '')
         : tema === 'tahsin-tilawah'
           ? sertifikatBgTahsin || (origin ? `${origin}${SERTIFIKAT_BG_TAHSIN_TILAWAH_URL}` : '')
-          : sertifikatBg || (origin ? `${origin}${SERTIFIKAT_BG_URL}` : '')
+          : tema === 'tahfidz-ziyadah'
+            ? sertifikatBgZiyadah ||
+              (origin ? `${origin}${SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL}` : '')
+            : sertifikatBg || (origin ? `${origin}${SERTIFIKAT_BG_URL}` : '')
     setCetak({
       judul: `Sertifikat — ${item.siswaNama} (Pararel #${rankPararel} ${programKelas})`,
       html: htmlSertifikat({
