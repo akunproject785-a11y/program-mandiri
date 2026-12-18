@@ -29,6 +29,7 @@ import {
   htmlRaportBaru,
   htmlRaportBatch,
   predikatDari,
+  TTD_KETUA_URL,
   type OpsiRaport,
 } from '@/lib/raport'
 import { buatZip, type ZipEntryInput } from '@/lib/zip'
@@ -156,7 +157,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
       bacaDataUri('/images/kop-oemah.png'),
       bacaDataUri('/images/cover-logo-gabungan.png'),
       bacaDataUri('/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png'),
-      bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
+      bacaDataUri(TTD_KETUA_URL),
     ]).then(([logo, watermark, kopKemenag, kopOemah, coverLogo, kopBanner, ttdKetua]) => {
       if (!mounted) return
       setAset({ logo, watermark, kopKemenag, kopOemah, coverLogo, kopBanner, ttdKetua })
@@ -217,7 +218,7 @@ export default function BackupRaportSection({ refreshKey }: { refreshKey: number
         (origin ? `${origin}/assets/aistudio/Screenshot_2026-12-10_081553_247ac3a2.png` : null),
       ttdKetua:
         aset.ttdKetua ||
-        (origin ? `${origin}/assets/aistudio/ttd_f99eaa72.jpeg` : null),
+        (origin ? `${origin}${TTD_KETUA_URL}` : null),
     }
   }
 

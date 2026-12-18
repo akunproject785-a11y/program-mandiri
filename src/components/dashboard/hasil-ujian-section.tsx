@@ -22,6 +22,7 @@ import {
   SERTIFIKAT_BG_TAHSIN_TILAWAH_URL,
   SERTIFIKAT_BG_URL,
   temaSertifikatDariProgram,
+  TTD_KETUA_URL,
 } from '@/lib/raport'
 import type { HasilUjianData, HasilUjianItem, RaportConfig, UjianItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -203,7 +204,7 @@ export default function HasilUjianSection() {
       bacaDataUri(SERTIFIKAT_BG_ANABA_URL),
       bacaDataUri(SERTIFIKAT_BG_TAHSIN_TILAWAH_URL),
       bacaDataUri(SERTIFIKAT_BG_TAHFIDZ_ZIYADAH_URL),
-      bacaDataUri('/assets/aistudio/ttd_f99eaa72.jpeg'),
+      bacaDataUri(TTD_KETUA_URL),
     ]).then(
       ([
         logo,
@@ -329,9 +330,7 @@ export default function HasilUjianSection() {
           : null),
       ttdKetua:
         ttdKetuaUrl ||
-        (typeof window !== 'undefined'
-          ? `${window.location.origin}/assets/aistudio/ttd_f99eaa72.jpeg`
-          : null),
+        (typeof window !== 'undefined' ? `${window.location.origin}${TTD_KETUA_URL}` : null),
     })
   }, [raportItem, catatanForm, formKop, logoUrl, watermarkUrl, kopKemenag, kopOemah, coverLogo, kopBanner, ttdKetuaUrl, nilaiUjianMap, data])
 

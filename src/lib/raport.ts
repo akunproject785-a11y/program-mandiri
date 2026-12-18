@@ -233,8 +233,8 @@ const CSS_RAPORT = GAYA(`
   .ttd { margin-top: 12px; font-size: 13px; page-break-inside: avoid; width: 100%; }
   .ttd td { border: none; padding: 0 6px; }
   .ttd .garis { margin: 78px auto 0; border-top: 1px solid #333; padding-top: 3px; font-weight: bold; width: 195px; max-width: 100%; text-align: center; }
-  .ttd .ttd-img-wrap { height: 78px; display: flex; align-items: center; justify-content: center; overflow: visible; }
-  .ttd .ttd-img-wrap img { max-height: 78px; max-width: 165px; width: auto; height: auto; object-fit: contain; display: block; mix-blend-mode: multiply; }
+  .ttd .ttd-img-wrap { height: 92px; margin: 2px 0 -8px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+  .ttd .ttd-img-wrap img { height: 96px; max-height: 98px; max-width: 235px; width: auto; object-fit: contain; display: block; }
   .page.cover { padding: 18mm 18mm 14mm; }
   .cover-kotak-program { border: 2px solid #111; border-radius: 6px; padding: 6px 26px; font-size: 16px; font-weight: bold; letter-spacing: 1px; display: inline-block; }
   .cover-judul { text-align: center; font-weight: bold; font-size: 20px; letter-spacing: .5px; margin-top: 24px; line-height: 1.55; }
@@ -405,7 +405,7 @@ function renderHalamanRaport(opsi: OpsiRaport): { nama: string; html: string } {
         Wali Murid
         <div class="garis" style="margin-top:96px">&nbsp;</div>
       </td>
-      <td style="width:38%;vertical-align:bottom;text-align:center;padding-top:40px">
+      <td style="width:38%;vertical-align:bottom;text-align:center;padding-top:26px">
         Mengetahui,<br/>Ketua Program Qur'an
         ${o.ttdKetua ? `<div class="ttd-img-wrap"><img src="${o.ttdKetua}" alt="Tanda Tangan Ketua Program Qur'an" /></div>` : ''}
         ${o.ketuaNama
@@ -442,6 +442,9 @@ export function htmlRaportBatch(daftar: OpsiRaport[], judulDokumen = 'Backup Rap
 </head><body>${isi}
 </body></html>`
 }
+
+/** Path gambar tanda tangan Ketua Program Qur'an (transparan, diperjelas & dipangkas rapi). */
+export const TTD_KETUA_URL = '/assets/aistudio/ttd_ketua_clear.png'
 
 /** Path default gambar latar template sertifikat resmi (emas). */
 export const SERTIFIKAT_BG_URL = '/assets/aistudio/WhatsApp_Image_2026-12-14_at_7.24.46_AM_c5a00dee.jpeg'
